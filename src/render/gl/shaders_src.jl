@@ -44,7 +44,7 @@ layout(location = 3) in uvec4 a_class_flags;
 uniform mat4 u_vp;
 uniform mat4 u_model;
 uniform int u_size_mode;        // 0: constant pixels, 1: world size (perspective)
-uniform float u_point_size;     // pixels (mode 0) or metres (mode 1)
+uniform float u_point_size;     // pixels (mode 0) or meters (mode 1)
 uniform float u_proj_scale;     // viewport height / (2 tan(fov / 2))
 uniform float u_min_px;         // lower bound in world-size mode (adaptive octree sizes)
 uniform int u_octree;           // 1: size per child octant of the current octree node
@@ -161,7 +161,7 @@ uniform vec2 u_viewport;
 uniform float u_width;                   // pixels
 
 out vec4 v_color;
-out float v_dist;                        // signed pixels from the centre line
+out float v_dist;                        // signed pixels from the center line
 out float v_half;
 
 void main() {
@@ -230,7 +230,7 @@ const CLASS_COLORS = let c = fill(Vec4f(0.8, 0.8, 0.8, 1), 32)
 end
 
 # Eye-dome lighting (Boucheny 2009, as in CloudCompare / Potree): a
-# screen-space pass that shades each pixel by how much nearer its neighbours
+# screen-space pass that shades each pixel by how much nearer its neighbors
 # are in log depth. Gives unlit point clouds readable shape and silhouettes.
 const EDL_SHADER = ShaderSource(:edl, GLSL_HEADER * """
 void main() {
@@ -265,7 +265,7 @@ void main() {
         float a = 0.78539816 * float(i);
         ivec2 q = clamp(p + ivec2(round(u_radius * vec2(cos(a), sin(a)))), ivec2(0), size - 1);
         float dn = texelFetch(u_depth, q, 0).r;
-        // a background neighbour (silhouette) counts as much nearer
+        // a background neighbor (silhouette) counts as much nearer
         sum += dn >= 1.0 ? 0.004 : max(0.0, L - log_depth(dn));
     }
     float shade = exp(-sum / 8.0 * 300.0 * u_strength);

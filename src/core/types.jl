@@ -4,11 +4,26 @@
 # interleaved layout the shaders read, so a `Vector{PointVertex}` (etc.) is
 # uploaded to the GPU straight from its own memory: no repacking, no copy.
 
+"`Vec2f = SVector{2, Float32}`: a 2-vector (texture coordinates, screen positions)."
 const Vec2f = SVector{2, Float32}
+"""
+    Vec3f(x, y, z)
+
+`SVector{3, Float32}`: a point or direction in a layer's local frame, as
+stored on the GPU. Use [`Vec3d`](@ref) for world coordinates and poses.
+"""
 const Vec3f = SVector{3, Float32}
+"`Vec4f = SVector{4, Float32}`: an RGBA color with components in 0–1, e.g. `Vec4f(1, 0.5, 0, 1)`."
 const Vec4f = SVector{4, Float32}
+"""
+    Vec3d(x, y, z)
+
+`SVector{3, Float64}`: positions in full precision (world coordinates,
+poses, camera positions) before they are reduced to local Float32 offsets.
+"""
 const Vec3d = SVector{3, Float64}
 const Mat3f = SMatrix{3, 3, Float32, 9}
+"`Mat4f = SMatrix{4, 4, Float32, 16}`: a 4×4 column-major transform (poses, view and projection matrices)."
 const Mat4f = SMatrix{4, 4, Float32, 16}
 const RGBA8 = NTuple{4, UInt8}
 const IDENTITY4 = Mat4f(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
@@ -30,6 +45,11 @@ Base.isempty(a::AABB) = any(a.lo .> a.hi)
 center(a::AABB) = (a.lo + a.hi) / 2
 extent(a::AABB) = a.hi - a.lo
 radius(a::AABB) = isempty(a) ? 0.0f0 : norm(extent(a)) / 2
+"""
+    contains_point(box::AABB, p) -> Bool
+
+Whether `p` lies inside `box` (boundary included).
+"""
 contains_point(a::AABB, p) = all(a.lo .<= p) && all(p .<= a.hi)
 surface_area(a::AABB) = (e = max.(extent(a), 0f0); 2f0 * (e[1]*e[2] + e[2]*e[3] + e[3]*e[1]))
 
@@ -73,7 +93,16 @@ PointVertex(p, intensity::Real=0f0, rgba::RGBA8=(0xff, 0xff, 0xff, 0xff), class:
 _u16(x::AbstractFloat) = round(UInt16, clamp(x, 0, 1) * 65535)
 _u16(x::Real) = _u16(Float64(x))
 
-"Intensity of a point as a Float32 in 0–1."
+"""
+    intensity(v::PointVertex) -> Float32
+
+Intensity of a point in 0–1 (stored as a 16-bit value on the GPU).
+
+```julia
+pc, _ = load_las("survey.las")
+mean_intensity = sum(intensity, pc.vertices) / length(pc)
+```
+"""
 intensity(v::PointVertex) = v.intensity / 65535f0
 with_position(v::PointVertex, p) = PointVertex(Vec3f(p), v.rgba, v.intensity, v.classification, v.flags)
 with_class(v::PointVertex, c::Integer) = PointVertex(v.position, v.rgba, v.intensity, UInt8(c), v.flags)
@@ -127,12 +156,52 @@ PointCloud(name, vertices, point_size, color_mode, visible, gps_time) =
 
 @enum ColorMode::Int32 COLOR_HEIGHT = 0 COLOR_INTENSITY = 1 COLOR_CLASSIFICATION = 2 COLOR_RGB = 3 COLOR_AGE = 4
 
+"""
+    ColorMode
+
+How a point cloud's points are colored; set it with
+`cloud.color_mode = Int32(mode)` or the `color_mode` keyword of the
+constructors. The viewer's `1`–`5` keys switch between them.
+
+| Mode | Color |
+|:--- |:--- |
+| [`COLOR_HEIGHT`](@ref) | height (z), Turbo color map (the default) |
+| [`COLOR_INTENSITY`](@ref) | return intensity, gray scale |
+| [`COLOR_CLASSIFICATION`](@ref) | ASPRS class (ground brown, vegetation green, buildings red, …) |
+| [`COLOR_RGB`](@ref) | the per-point RGB color from the file |
+| [`COLOR_AGE`](@ref) | time since the point's scan arrived ([`StreamingPointCloud`](@ref)) |
+"""
+ColorMode
+"Color points by height with the Turbo color map. See [`ColorMode`](@ref)."
+COLOR_HEIGHT
+"Color points by return intensity. See [`ColorMode`](@ref)."
+COLOR_INTENSITY
+"Color points by ASPRS classification code. See [`ColorMode`](@ref)."
+COLOR_CLASSIFICATION
+"Use each point's own RGB color. See [`ColorMode`](@ref)."
+COLOR_RGB
+"Color streamed points by scan age, newest brightest. See [`ColorMode`](@ref)."
+COLOR_AGE
+
 function PointCloud(vertices::Vector{PointVertex}; name="points", point_size=2.0,
                     color_mode=COLOR_HEIGHT, gps_time=Float64[])
     PointCloud(String(name), vertices, Float32(point_size), Int32(color_mode), true, gps_time)
 end
 
-"Point cloud from a 3×N (or N×3) matrix or a vector of points, with optional attributes."
+"""
+    PointCloud(positions; intensity=nothing, rgb=nothing, classification=nothing,
+               name="points", point_size=2, color_mode, gps_time=Float64[])
+
+Point cloud from a vector of points or a 3×N (or N×3) matrix, with optional
+per-point attributes: `intensity` in 0–1, `rgb` colors (`(r, g, b)` as
+`UInt8` or 0–1 floats), ASPRS `classification` codes and `gps_time`.
+`color_mode` defaults to `COLOR_RGB` when `rgb` is given, else `COLOR_HEIGHT`.
+
+```julia
+pts = [Vec3f(randn(), randn(), 0.1randn()) for _ in 1:10_000]
+pc = PointCloud(pts; intensity = rand(length(pts)), name = "ground")
+```
+"""
 function PointCloud(positions::AbstractVector; intensity=nothing, rgb=nothing,
                     classification=nothing, kwargs...)
     n = length(positions)
@@ -212,7 +281,17 @@ function compute_normals!(m::TriMesh)
     return m
 end
 
-"A polyline in the local frame with one color."
+"""
+    Polyline(points::Vector{Vec3f}, color::Vec4f)
+
+A connected line through `points` (in the local frame) in one RGBA `color`.
+A [`LineLayer`](@ref) draws a vector of them.
+
+```julia
+square = Polyline(Vec3f[(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 0)], Vec4f(1, 0.8, 0.2, 1))
+add!(scene, LineLayer([square]; width = 3, name = "square"))
+```
+"""
 struct Polyline
     points::Vector{Vec3f}
     color::Vec4f

@@ -1,6 +1,5 @@
 # SpatialRender.jl
 
-
 A native OpenGL renderer for **meshes, LiDAR point clouds, GIS vector layers and
 trajectories in one scene**, for diagnostic views in robotics and aerial
 systems. No browser, no plotting stack: GLFW + OpenGL 4.1 core, interleaved
@@ -8,23 +7,46 @@ vertex buffers uploaded straight from Julia arrays, and a GPU-free core
 (ingestion, local frames, filters, BVH / k-d tree, culling, picking, camera)
 that runs and tests headless.
 
-![demo](assets/demo.png)
+![A survey scene: a terrain point cloud colored by height, two buildings outlined in yellow, a lawnmower-pattern UAV flight path shaded from blue to red, a small CAD disc, and labels with a distance measurement](assets/demo.png)
 
-![live](assets/live.png)
+![A rover in a field of posts, surrounded by LiDAR scans that fade with age, with its circular path drawn in white](assets/live.png)
 
 *`examples/demo.jl` (top): a cycloidal-drive disc (CAD), 480k LiDAR points after
 outlier removal, GIS parcels reprojected from lon/lat into ENU, and a UAV
 survey trajectory colored by time. `examples/live.jl` (bottom): a rover streaming a simulated LiDAR, points colored by scan age.*
 
 New here? Start with the [tutorials](tutorials/getting_started.md): five
-short walk-throughs whose code runs on every documentation build.
+short walk-throughs whose code runs on every documentation build. The
+[guides](guide/loading.md) cover each topic in depth, [How it works](architecture.md)
+explains the design, and the [API reference](api.md) lists every exported
+function.
 
 ## Installation
+
+SpatialRender is registered in Julia's General registry:
 
 ```julia
 using Pkg
 Pkg.add("SpatialRender")
 ```
+
+**Requirements**
+
+- Julia 1.10 or newer. CI tests 1.10, 1.11 and the latest release on Linux,
+  and the latest release on macOS.
+- A GPU and driver with **OpenGL 4.1 core** (any discrete or integrated GPU of
+  the last decade, and every Mac that runs a supported macOS). GLFW and the
+  OpenGL bindings are installed with the package, so no system libraries are
+  needed on a desktop.
+- **Headless machines** (servers, CI): offscreen rendering works with Mesa's
+  software renderer under a virtual display, e.g. on Ubuntu
+  `sudo apt-get install xvfb libgl1-mesa-dri` and then
+  `xvfb-run -a julia script.jl`. This is how these pages are built.
+- **WSL2**: works with WSLg; see [GPU on WSL2](guide/performance.md#GPU-on-WSL2)
+  for hardware acceleration.
+
+Start Julia with several threads (`julia -t auto`): LAS decoding, filters and
+octree streaming use them.
 
 ## Quick start
 
@@ -33,12 +55,16 @@ using SpatialRender
 
 scene = Scene()
 load!(scene, "scan.las")              # first georeferenced file sets the local frame
-load!(scene, "boundaries.geojson")    # reprojected into the same frame
-add!(scene, load_stl("bracket.stl"; scale = 1e-3))   # mm CAD → m
+load!(scene, "boundaries.geojson")    # in the survey's projection: placed in the same frame
+add!(scene, load_stl("bracket.stl"; scale = 1e-3))   # local CAD coordinates, mm → m
 open_viewer(scene)
 ```
 
+The repository's `examples/` folder has complete programs. From a clone of
+the repository, install the dependencies once and run them:
+
 ```bash
+julia --project=. -e "using Pkg; Pkg.instantiate()"
 julia -t auto --project=. examples/demo.jl            # interactive
 julia -t auto --project=. examples/demo.jl shot.png   # offscreen screenshot
 julia -t auto --project=. examples/live.jl            # rover + streaming LiDAR
@@ -78,13 +104,14 @@ Besides the unit tests, the readers were checked against public test data:
 | 33 LAS files: versions 1.0–1.4, point formats 0–3, 6 and 7, extra bytes, many VLRs, deliberately broken files | PDAL's test data | identical to LasIO.jl on every point where LasIO can read the file (positions within 0.12 mm); the header bounds agree elsewhere |
 | ASCII and binary STL (the same parts in both encodings), OBJ with normals and UVs | three.js examples | both encodings give identical triangles |
 | 20 GeoJSON files with nulls, BOMs, collections and invalid JSON | GDAL's test data | geometry counts match an independent count |
-| A 25-minute, 1.3 GB recording from an autonomous shuttle bus: 9 LiDAR topics (Velodyne VLP-16, localisation and safety scanners), 4 odometry sources, GNSS and TF | [nUWAy2](https://huggingface.co/datasets/xrkong/nuway_rosbag) (MIT) | all 70 topic counts match `metadata.yaml`; every point cloud decodes in four real field layouts; scans placed via TF register scan to scan (no convention error: the inverse transform fits 9× worse) |
+| A 25-minute, 1.3 GB recording from an autonomous shuttle bus: 9 LiDAR topics (Velodyne VLP-16, localization and safety scanners), 4 odometry sources, GNSS and TF | [nUWAy2](https://huggingface.co/datasets/xrkong/nuway_rosbag) (MIT) | all 70 topic counts match `metadata.yaml`; every point cloud decodes in four real field layouts; scans placed via TF register scan to scan (no convention error: the inverse transform fits 9× worse) |
 
 The shuttle recording showed what real logs look like: `/tf_static` not
 recorded (sensor frames missing from TF), odometry in an unconnected `odom`
 frame, recording gaps of several minutes, heavily throttled LiDAR topics and
 data captured in bursts. The player handles each of these (see the replay
-section); the fixes are listed in the CHANGELOG.
+section); the fixes are listed in the
+[CHANGELOG](https://github.com/rainerrodrigues/SpatialRender.jl/blob/main/CHANGELOG.md).
 
 ## Limits
 

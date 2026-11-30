@@ -68,8 +68,12 @@ Supported topics:
 ```@example bag
 seek!(player, 7.0)
 camera = Camera(position = Vec3d(-6, -14, 10), target = Vec3d(10, 0, 1))
-snapshot(player.scene; width = 900, height = 500, camera)
+img = snapshot(player.scene; width = 900, height = 500, camera)
+write_png("bag-1.png", img.pixels) # hide
+nothing # hide
 ```
+
+![A replayed bag at 7 seconds: the robot's trajectory along the x axis, shaded from blue to red, and the scanned wall standing ahead of it](bag-1.png)
 
 *The robot at t = 7 s, with the last few scans of the wall*
 
@@ -90,7 +94,7 @@ problems:
 - **Sensor frames missing from TF.** Static transforms (the sensor mountings
   on `/tf_static`) are often published once, before recording starts, so the
   bag doesn't contain them. The player then draws those sensors at the robot's
-  base frame, with a warning, instead of hundreds of metres away. Supply the
+  base frame, with a warning, instead of hundreds of meters away. Supply the
   real mountings when you know them:
 
 ```@example bag

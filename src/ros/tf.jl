@@ -1,7 +1,20 @@
 # A tf2-style frame tree: every frame has one parent and a time series of
 # transforms (parent ← child); static transforms hold for all time.
 
-"Rigid transform `p ↦ R p + t` (Float64; composed on the CPU, converted for the GPU)."
+"""
+    Rigid(t::Vec3d, q::Quat)
+    Rigid()                      # identity
+
+Rigid transform `p ↦ R p + t` in Float64, as stored in a [`FrameTree`](@ref).
+Transforms compose with `*`, invert with `inv`, apply to a point by calling
+them, and convert to a GPU pose with [`pose_matrix`](@ref).
+
+```julia
+base_to_lidar = Rigid(Vec3d(0.5, 0, 1.5), Quat())
+map_to_base = Rigid(Vec3d(10, 0, 0), Quat(Vec3d(0, 0, 1), π / 2))
+(map_to_base * base_to_lidar)(Vec3d(1, 0, 0))     # a lidar point in the map frame
+```
+"""
 struct Rigid
     R::SMatrix{3, 3, Float64, 9}
     t::Vec3d

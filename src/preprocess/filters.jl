@@ -7,6 +7,21 @@
 "Supertype of point cloud filters. Implement `keep_mask(f, pc)::BitVector`."
 abstract type PointFilter end
 
+"""
+    keep_mask(filter, pc) -> BitVector
+
+The points of `pc` that `filter` keeps. Every [`PointFilter`](@ref)
+implements it; [`apply_filter`](@ref) and calling the filter turn the mask
+into a new cloud. A custom filter only needs this method:
+
+```julia
+struct AboveFilter <: PointFilter
+    z::Float32
+end
+SpatialRender.keep_mask(f::AboveFilter, pc::PointCloud) = BitVector([v.position[3] > f.z for v in pc.vertices])
+high = AboveFilter(2)(pc)
+```
+"""
 function keep_mask end
 
 """
@@ -19,6 +34,13 @@ apply_filter(f::PointFilter, pc::PointCloud) = subset(pc, keep_mask(f, pc))
 
 """
     subset(pc, mask_or_indices) -> PointCloud
+
+A new cloud with the selected points (a `BitVector` / `Bool` mask or an index
+vector), keeping their attributes and GPS times. `pc` is not modified.
+
+```julia
+high = subset(pc, [p.position[3] > 2 for p in pc.vertices])   # points above 2 m
+```
 """
 function subset(pc::PointCloud, sel)
     PointCloud(pc.name, pc.vertices[sel], pc.point_size, pc.color_mode, pc.visible,
@@ -57,7 +79,7 @@ end
     StatisticalOutlierFilter(; k=8, nsigma=2.0)
 
 Statistical outlier removal (as in PCL's `StatisticalOutlierRemoval`): for
-each point, the mean distance to its `k` nearest neighbours; points whose
+each point, the mean distance to its `k` nearest neighbors; points whose
 mean distance exceeds the global mean by more than `nsigma` standard
 deviations are dropped. Removes isolated returns (dust, rain, multipath).
 """
@@ -67,6 +89,13 @@ Base.@kwdef struct StatisticalOutlierFilter <: PointFilter
 end
 keep_mask(f::StatisticalOutlierFilter, pc::PointCloud) = statistical_outlier_mask(pc; f.k, f.nsigma)
 
+"""
+    statistical_outlier_mask(pc; k=8, nsigma=2.0) -> BitVector
+
+The keep-mask of [`StatisticalOutlierFilter`](@ref): `true` for points whose
+mean distance to their `k` nearest neighbors is within `nsigma` standard
+deviations of the cloud's mean.
+"""
 function statistical_outlier_mask(pc::PointCloud; k::Int=8, nsigma::Real=2.0)
     k >= 1 || throw(ArgumentError("k must be at least 1"))
     n = length(pc)
@@ -108,6 +137,12 @@ Base.@kwdef struct RadiusOutlierFilter <: PointFilter
 end
 keep_mask(f::RadiusOutlierFilter, pc::PointCloud) = radius_outlier_mask(pc; f.radius, f.min_neighbors)
 
+"""
+    radius_outlier_mask(pc; radius, min_neighbors=4) -> BitVector
+
+The keep-mask of [`RadiusOutlierFilter`](@ref): `true` for points with at
+least `min_neighbors` other points within `radius`.
+"""
 function radius_outlier_mask(pc::PointCloud; radius::Real, min_neighbors::Int=4)
     radius > 0 || throw(ArgumentError("radius must be positive"))
     min_neighbors >= 0 || throw(ArgumentError("min_neighbors must be non-negative"))
@@ -115,7 +150,7 @@ function radius_outlier_mask(pc::PointCloud; radius::Real, min_neighbors::Int=4)
     return BitVector(_radius_keep(g, pc.vertices, Float32(radius), min_neighbors))
 end
 
-# Vector{Bool}, not BitVector: threads writing neighbouring bits of one word would race.
+# Vector{Bool}, not BitVector: threads writing neighboring bits of one word would race.
 function _radius_keep(g::GridNeighbors, verts::Vector{PointVertex}, r::Float32, m::Int)
     keep = Vector{Bool}(undef, length(verts))
     threaded_chunks(_radius_kernel!, length(verts), keep, g, verts, r, m)
@@ -131,7 +166,7 @@ end
 """
     VoxelDownsample(voxel)
 
-Keep one point per `voxel`-sized cube (the point nearest the voxel centre),
+Keep one point per `voxel`-sized cube (the point nearest the voxel center),
 so attributes stay real sensor values rather than averages.
 """
 struct VoxelDownsample <: PointFilter
@@ -139,10 +174,16 @@ struct VoxelDownsample <: PointFilter
 end
 keep_mask(f::VoxelDownsample, pc::PointCloud) = voxel_downsample(pc, f.voxel)
 
+"""
+    voxel_downsample(pc, voxel) -> BitVector
+
+The keep-mask of [`VoxelDownsample`](@ref): one `true` per occupied
+`voxel`-sized cube, for the point nearest the cube's center.
+"""
 function voxel_downsample(pc::PointCloud, voxel::Real)
     voxel > 0 || throw(ArgumentError("voxel size must be positive"))
     inv = Float32(1 / voxel)
-    # one packed key per occupied voxel → index of the point nearest its centre
+    # one packed key per occupied voxel → index of the point nearest its center
     best = Dict{UInt64, Int32}()
     dist(i, q) = sum(abs2, pc.vertices[i].position .* inv .- (Vec3f(q) .+ 0.5f0))
     for (i, v) in enumerate(pc.vertices)
@@ -163,7 +204,7 @@ end
     GroundPlaneFilter(; threshold=0.15, iterations=200, max_tilt=15, mode=:remove, seed=1)
 
 Fit the dominant near-horizontal plane with RANSAC (normal within `max_tilt`
-degrees of +Z) and treat points within `threshold` metres of it as ground.
+degrees of +Z) and treat points within `threshold` meters of it as ground.
 
 - `mode=:remove` drops ground points (obstacle / structure views);
 - `mode=:keep` keeps only ground points;

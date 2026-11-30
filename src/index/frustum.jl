@@ -3,8 +3,10 @@
 """
     Frustum
 
-Six planes `(n, d)` with `n ⋅ p + d >= 0` inside, extracted from a
-view-projection matrix (Gribb–Hartmann).
+The view volume of a camera as six planes `(n, d)` (left, right, bottom,
+top, near, far), with `n ⋅ p + d >= 0` inside. Built from a view-projection
+matrix by [`frustum_from_matrix`](@ref) (Gribb–Hartmann) and used by
+[`cull!`](@ref) to skip point chunks outside the view.
 """
 struct Frustum
     planes::NTuple{6, Vec4f}

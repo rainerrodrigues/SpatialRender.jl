@@ -5,7 +5,7 @@
     RenderSettings(; kwargs...)
 
 - `background`: clear color.
-- `point_size_mode`: `:pixels` (constant screen size) or `:world` (metres,
+- `point_size_mode`: `:pixels` (constant screen size) or `:world` (meters,
   shrinks with distance; `world_point_size`).
 - `round_points`: circular splats with sphere shading (`false`: squares).
 - `lod_density`: points drawn per pixel² of a chunk's screen footprint;
@@ -14,6 +14,14 @@
 - `grid`: draw a ground grid at z = 0.
 - `edl`, `edl_strength`, `edl_radius`: eye-dome lighting on points and
   meshes (screen-space depth shading; radius in pixels).
+- `hud`: draw the status overlay in the viewer.
+- `highlight`: `(layer, i)` draws point `i` of `layer` highlighted (set by
+  picking); `(nothing, 0)` for none.
+
+```julia
+settings = RenderSettings(background = Vec4f(1, 1, 1, 1), grid = false, edl_strength = 1.5)
+snapshot(scene; settings)
+```
 """
 Base.@kwdef mutable struct RenderSettings
     background::Vec4f = Vec4f(0.08, 0.09, 0.11, 1)
@@ -140,7 +148,7 @@ function draw!(g::GPULines, l::LineLayer, p::GLProgram, fc::FrameContext, s::Ren
     return g.count
 end
 
-"A ground grid as a LineLayer: lines every `step` metres over `±half` (plus axes)."
+"A ground grid as a LineLayer: lines every `step` meters over `±half` (plus axes)."
 function grid_layer(half::Real, step::Real; z::Real=0)
     lines = Polyline[]
     n = floor(Int, half / step)

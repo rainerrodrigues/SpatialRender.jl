@@ -3,7 +3,7 @@
 """
     Ray(origin, direction)
 
-A ray in the local frame. `direction` is normalised; `inv` caches its
+A ray in the local frame. `direction` is normalized; `inv` caches its
 reciprocal for slab tests.
 """
 struct Ray

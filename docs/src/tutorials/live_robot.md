@@ -75,10 +75,14 @@ fade, so you can see what the robot sees *now* against what it saw earlier.
 
 ```@example live
 camera = Camera(position = Vec3d(-12, -16, 13), target = Vec3d(0, 0, 0.5))
-snapshot(scene; width = 900, height = 500, camera)
+img = snapshot(scene; width = 900, height = 500, camera)
+write_png("live-1.png", img.pixels) # hide
+nothing # hide
 ```
 
-*The rover and its scans, coloured by age*
+![Rings of simulated LiDAR scans around a rover driving a circle, with a ring of posts casting scan shadows; older scans fade toward dark](live-1.png)
+
+*The rover and its scans, colored by age*
 
 ## From another task or thread
 
@@ -107,10 +111,14 @@ slope; the viewer's measure mode (`R`, then click two points) calls it for you.
 
 ```@example live
 notes = add!(scene, Annotations())
-measure!(notes, Vec3f(posts[1]..., 0), Vec3f(posts[4]..., 0))
+measure!(notes, Vec3f(posts[4]..., 0), Vec3f(posts[7]..., 0))
 annotate!(notes, Vec3f(4cos(6), 4sin(6), 1.5), "rover")
-snapshot(scene; width = 900, height = 500, camera)
+img = snapshot(scene; width = 900, height = 500, camera)
+write_png("live-2.png", img.pixels) # hide
+nothing # hide
 ```
+
+![The same scene with a labeled 11.314 m measurement between two posts and a label marking the rover](live-2.png)
 
 *A measurement between two posts and a label*
 

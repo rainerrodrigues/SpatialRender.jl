@@ -1,7 +1,7 @@
 # Shader compilation with a per-context cache and offline validation.
 #
 # Following the build-and-cache pattern of VeriJul.jl (compile external
-# sources once, key the artefact by a content hash, check the toolchain in
+# sources once, key the artifact by a content hash, check the toolchain in
 # tests): programs are cached by the hash of their sources, so recreating a
 # renderer or hot-reloading identical sources never recompiles, and
 # `validate_shaders` checks every stage with `glslangValidator` from

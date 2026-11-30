@@ -9,7 +9,7 @@
 # which all take `UPDATE_LOCK`; the renderer holds the same lock while it
 # syncs and draws a frame, so it never sees a half-written pose or buffer.
 
-"Serialises scene / layer updates against the render loop."
+"Serializes scene / layer updates against the render loop."
 const UPDATE_LOCK = ReentrantLock()
 
 """
@@ -58,7 +58,12 @@ function set_pose!(l::Layer, M::AbstractMatrix)
     return l
 end
 
-"Current pose of a layer (layer → scene frame)."
+"""
+    pose(layer) -> Mat4f
+
+The layer's current pose: the 4×4 transform from the layer's own coordinates
+into the scene frame, as set by [`set_pose!`](@ref) (identity by default).
+"""
 pose(l::Layer) = l.model
 
 """

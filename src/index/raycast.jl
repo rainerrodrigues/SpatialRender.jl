@@ -13,6 +13,11 @@ struct RayHit
     index::Int
 end
 const NO_HIT = RayHit(Inf32, Vec3f(NaN32, NaN32, NaN32), nothing, 0)
+"""
+    ishit(hit::RayHit) -> Bool
+
+Whether a [`raycast`](@ref) or [`pick_point`](@ref) result hit anything.
+"""
 ishit(h::RayHit) = h.layer !== nothing
 
 """

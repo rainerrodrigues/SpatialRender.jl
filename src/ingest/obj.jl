@@ -1,11 +1,11 @@
 # Wavefront OBJ (positions, normals, texture coordinates, polygon faces).
 
 """
-    load_obj(path; frame=IdentityFrame(), scale=1, name=basename(path)) -> TriMesh
+    load_obj(path; frame=IdentityFrame(), scale=1, name=basename(path), up=:z) -> TriMesh
 
 Read a Wavefront OBJ. Polygons are fan-triangulated; each distinct
 `v/vt/vn` combination becomes one GPU vertex. Missing normals are computed.
-OBJ files from modelling tools are usually Y-up: pass `up=:y` to convert
+OBJ files from modeling tools are usually Y-up: pass `up=:y` to convert
 them to the scene's Z-up convention.
 """
 function load_obj(path::AbstractString; frame::LocalFrame=IdentityFrame(), scale::Real=1.0,

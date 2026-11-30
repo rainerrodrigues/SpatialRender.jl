@@ -4,7 +4,12 @@
 # `laszip` executable that LAStools_jll ships, then read as LAS.
 
 """
-Fields of a LAS public header block that the reader needs.
+    LASHeader
+
+Fields of a LAS public header block that the reader needs, as returned by
+[`read_las_header`](@ref): `version`, `point_format`, `record_length`,
+`offset_to_points`, `npoints`, `scale` and `offset` (file coordinates are
+`raw * scale + offset`), the bounds `lo` / `hi`, and `compressed` (LAZ).
 """
 struct LASHeader
     version::VersionNumber
@@ -24,6 +29,15 @@ end
 
 """
     read_las_header(path) -> LASHeader
+
+Read only the public header block of a LAS file: version, point format,
+point count, scale, offset and bounds. This is cheap even for huge files, so
+use it to inspect a survey (or choose a `stride`) before loading the points.
+
+```julia
+h = read_las_header("survey.las")
+h.npoints, h.point_format, h.hi - h.lo      # count, format, extent in file units
+```
 """
 read_las_header(path::AbstractString) = open(io -> read_las_header(read(io, 375)), path)
 
@@ -45,10 +59,10 @@ function read_las_header(d::Vector{UInt8})
               rawfmt & 0xc0 != 0)
 end
 
-"Centre of the header bounding box: a good local origin for this file."
+"Center of the header bounding box: a good local origin for this file."
 las_center(h::LASHeader) = (h.lo + h.hi) / 2
 
-# Local origin: the header box centre, unless the header box is wrong (some
+# Local origin: the header box center, unless the header box is wrong (some
 # writers leave zeros or stale values) and the data lies elsewhere; then the
 # first point, so local Float32 coordinates stay small and precise.
 function _las_origin(data, h::LASHeader, npts, path)
@@ -78,13 +92,13 @@ end
 Read a LAS file through a memory map.
 
 - `frame`: local frame for the points. When `nothing`, an `OffsetFrame` at
-  the centre of the file's bounding box is used. The frame is returned too,
+  the center of the file's bounding box is used. The frame is returned too,
   so other layers can be loaded into the same coordinates.
 - `stride`: keep every `stride`-th point (quick previews of huge files).
 - `classes`: keep only these ASPRS classes, e.g. `classes=[2, 6]`.
 - `gps_time`: also read per-point GPS time (formats 1, 3–10).
 
-Intensity is normalised to 0–1 by the largest value in the file; 16-bit
+Intensity is normalized to 0–1 by the largest value in the file; 16-bit
 RGB is reduced to 8 bits.
 """
 function load_las(path::AbstractString; frame::Union{Nothing, LocalFrame}=nothing,
@@ -200,15 +214,15 @@ end
 """
     save_las(path, pc; frame=IdentityFrame(), scale=0.001)
 
-Write a LAS 1.2 file: point format 0, with GPS time 1, with colour 2, with
-both 3 (colour is written only when some point isn't plain white).
+Write a LAS 1.2 file: point format 0, with GPS time 1, with color 2, with
+both 3 (color is written only when some point isn't plain white).
 Positions are mapped back to world coordinates through `frame` and
-quantised to `scale` metres.
+quantized to `scale` meters.
 """
 function save_las(path::AbstractString, pc::PointCloud; frame::LocalFrame=IdentityFrame(),
                   scale::Real=0.001)
-    # colour only when the cloud has some (writing white makes every reader
-    # believe the file is coloured); GPS time only when present
+    # color only when the cloud has some (writing white makes every reader
+    # believe the file is colored); GPS time only when present
     has_rgb = any(v -> v.rgba != (0xff, 0xff, 0xff, 0xff), pc.vertices)
     has_gps = !isempty(pc.gps_time)
     fmt = has_rgb ? (has_gps ? 3 : 2) : (has_gps ? 1 : 0)

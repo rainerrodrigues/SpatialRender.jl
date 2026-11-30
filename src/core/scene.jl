@@ -12,6 +12,18 @@ mutable struct Scene
 end
 Scene(; frame::LocalFrame=IdentityFrame()) = Scene(frame, Layer[], 0)
 
+"""
+    layers(scene)
+    layers(scene, T)
+
+The scene's layers in drawing order, or (lazily) only those of type `T`.
+
+```julia
+for pc in layers(scene, PointCloud)
+    pc.point_size = 3
+end
+```
+"""
 layers(s::Scene) = s.layers
 layers(s::Scene, ::Type{T}) where {T <: Layer} = (l for l in s.layers if l isa T)
 

@@ -70,7 +70,7 @@ end
     measure!(ann, p, q; color=yellow) -> (distance, dz, slope_degrees)
 
 Add a measurement from `p` to `q`: the segment, its 3-D length, the height
-difference and the slope, labelled at the midpoint.
+difference and the slope, labeled at the midpoint.
 """
 function measure!(a::Annotations, p, q; color=Vec4f(1, 0.85, 0.2, 1))
     P, Q = Vec3f(p), Vec3f(q)
@@ -88,7 +88,13 @@ function measure!(a::Annotations, p, q; color=Vec4f(1, 0.85, 0.2, 1))
     return (d, dz, slope)
 end
 
-"Remove the most recent `annotate!` / `measure!` addition."
+"""
+    undo!(annotations) -> annotations
+
+Remove the most recent [`annotate!`](@ref) or [`measure!`](@ref) addition
+(all the lines and labels it added). `Backspace` in the viewer's measure mode
+calls it.
+"""
 function undo!(a::Annotations)
     lock(UPDATE_LOCK) do
         isempty(a.groups) && return

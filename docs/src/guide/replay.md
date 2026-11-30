@@ -13,7 +13,7 @@ seek!(p, 12.5); play!(p)
 open_viewer(p.scene; player = p)
 ```
 
-![replay](../assets/replay.png)
+![A rover's LiDAR scans around a curved odometry trail shaded by time, with pink GNSS fixes along it and a green planned path](../assets/replay.png)
 
 *`examples/replay.jl`: a recorded rover bag at t = 12 s. LiDAR scans are placed
 through the TF chain map → odom → base_link → lidar at their own timestamps.
@@ -46,18 +46,20 @@ Real recordings are often incomplete, and the player is built for that:
 - **Sparse or throttled LiDAR topics:** `history = :auto` keeps enough scans
   on screen for the sparsest one.
 - **Data recorded in bursts:** with `skip_gaps = true` (default) playback jumps
-  over stretches with no messages. `MCAPWriter` and the
-`encode_*` functions write bags from Julia: `examples/replay.jl` records its
-demo bag this way.
+  over stretches with no messages.
 
-```@docs; canonical=false
-replay
-open_bag
-seek!
-tick!
-open_mcap
-MCAPWriter
-FrameTree
-lookup_transform
-decode_pointcloud2
-```
+## Reading and writing bags directly
+
+[`open_mcap`](@ref) indexes an MCAP file without decoding it: [`topics`](@ref)
+lists the channels, [`message_data`](@ref) returns a message's bytes, and the
+`decode_*` functions (such as [`decode_pointcloud2`](@ref)) turn those into
+Julia values. A [`FrameTree`](@ref) answers [`lookup_transform`](@ref)
+queries at any time stamp.
+
+[`MCAPWriter`](@ref) and the `encode_*` functions write bags from Julia, for
+tests or simulated data: `examples/replay.jl` records its demo bag this way,
+and the [bag replay tutorial](../tutorials/replay_bags.md) shows the steps.
+
+## Reference
+
+[ROS 2 bags](../api.md#ROS-2-bags) in the API reference.

@@ -2,7 +2,7 @@
 
 """
     trajectory(positions; frame=IdentityFrame(), times=nothing, colormap=:time,
-               color=Vec4f(0.2, 0.8, 1, 1), width=3, name="trajectory") -> LineLayer
+               color=Vec4f(0.2, 0.8, 1, 1), width=3, name="trajectory", max_gap=Inf) -> LineLayer
 
 Turn a sequence of positions (a vector of 3-vectors, or a 3×N / N×3 matrix)
 into a line layer. With `colormap=:time` (default) the path is shaded from

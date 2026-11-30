@@ -2,8 +2,8 @@
 
 Survey data, GIS layers and GNSS tracks come in global coordinates: longitude
 and latitude, or projected eastings and northings in the hundreds of
-thousands of metres. GPUs work in 32-bit floats, which at those magnitudes
-only resolve centimetres or worse. SpatialRender therefore moves everything
+thousands of meters. GPUs work in 32-bit floats, which at those magnitudes
+only resolve centimeters or worse. SpatialRender therefore moves everything
 into a **local frame** near the origin, in 64-bit precision, before anything
 reaches the GPU. This tutorial shows how to put different sources into the
 same frame.
@@ -37,8 +37,8 @@ points into markers. We write a small file with two building outlines and a
 route, as a GIS export would.
 
 ```@example maps
-lon(e) = 8.5417 + e / (111_320 * cosd(47.3769))     # metres east → longitude
-lat(n) = 47.3769 + n / 111_150                      # metres north → latitude
+lon(e) = 8.5417 + e / (111_320 * cosd(47.3769))     # meters east → longitude
+lat(n) = 47.3769 + n / 111_150                      # meters north → latitude
 ring(e0, n0, w, h) = [[lon(e0), lat(n0)], [lon(e0 + w), lat(n0)], [lon(e0 + w), lat(n0 + h)],
                       [lon(e0), lat(n0 + h)], [lon(e0), lat(n0)]]
 route = [[lon(e), lat(0.002e^2 - 30)] for e in -60:5:60]
@@ -56,7 +56,7 @@ length(lines.polylines)
 ```
 
 `height = 0.3` lifts the 2-D outlines 30 cm above the ground, so they stay
-visible over the point cloud. When `frame` is not given, `load_geojson` creates an `ENUFrame` at the centre
+visible over the point cloud. When `frame` is not given, `load_geojson` creates an `ENUFrame` at the center
 of the data. [`load!`](@ref) goes one step further: the first georeferenced
 file loaded into an empty scene sets the scene's frame, and every later file
 is placed in it.
@@ -91,9 +91,13 @@ end
 append!(pts, [Vec3f(140rand(rng) - 70, 100rand(rng) - 50, 0.02randn(rng)) for _ in 1:60_000])
 scene = Scene(frame = enu)
 add!(scene, PointCloud(pts; name = "scan"), lines, track)
-snapshot(scene; width = 900, height = 500,
-           camera = Camera(position = Vec3d(-60, -95, 70), target = Vec3d(0, 0, 0)))
+img = snapshot(scene; width = 900, height = 500,
+                 camera = Camera(position = Vec3d(-60, -95, 70), target = Vec3d(0, 0, 0)))
+write_png("maps-1.png", img.pixels) # hide
+nothing # hide
 ```
+
+![A point cloud of two buildings on flat ground, with the GeoJSON building outlines at their bases and the route and GNSS track curving across the ground in front](maps-1.png)
 
 *Building outlines, route and GNSS track over a scan, all in one ENU frame*
 
@@ -103,7 +107,7 @@ LAS files and many GIS exports are in projected coordinates. Use an
 `OffsetFrame` for those, and pass the same frame to every loader:
 
 ```julia
-pc, frame = load_las("survey.las")                 # frame: OffsetFrame at the file centre
+pc, frame = load_las("survey.las")                 # frame: OffsetFrame at the file center
 lines, _, _ = load_geojson("parcels_wgs84.geojson") # lon/lat: needs its own ENU frame
 ```
 

@@ -39,9 +39,9 @@ column, Shapefile.jl / GeoJSON.jl / LibGEOS objects, …) into a line layer
 and a point-marker layer, like [`load_geojson`](@ref).
 
 Coordinates go through `frame`: with an `ENUFrame` (or `frame=nothing`,
-which builds one at the data centre) they must be longitude/latitude, so
+which builds one at the data center) they must be longitude/latitude, so
 reproject projected layers to EPSG:4326 first; with an `OffsetFrame` they
-are used as projected metres directly.
+are used as projected meters directly.
 
 ```julia
 using GeoDataFrames
@@ -60,8 +60,8 @@ function gis_layer end
 Load any supported file into `scene` in the scene's frame.
 
 When the scene is still empty and uses an `IdentityFrame`, georeferenced
-data sets the frame: a LAS file sets an `OffsetFrame` at its centre, a
-GeoJSON file an `ENUFrame` at its centre. Later files reuse that frame.
+data sets the frame: a LAS file sets an `OffsetFrame` at its center, a
+GeoJSON file an `ENUFrame` at its center. Later files reuse that frame.
 A directory written by [`build_octree`](@ref) loads as an [`OctreeCloud`](@ref).
 """
 function load!(scene::Scene, path::AbstractString; kwargs...)

@@ -1,7 +1,8 @@
 # SpatialRender.jl
 
 [![CI](https://github.com/rainerrodrigues/SpatialRender.jl/actions/workflows/ci.yml/badge.svg)](https://github.com/rainerrodrigues/SpatialRender.jl/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://rainerrodrigues.github.io/SpatialRender.jl/dev/)
+[![Docs: stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://rainerrodrigues.github.io/SpatialRender.jl/stable/)
+[![Docs: dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://rainerrodrigues.github.io/SpatialRender.jl/dev/)
 [![codecov](https://codecov.io/gh/rainerrodrigues/SpatialRender.jl/graph/badge.svg)](https://codecov.io/gh/rainerrodrigues/SpatialRender.jl)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 
@@ -12,20 +13,20 @@ vertex buffers uploaded straight from Julia arrays, and a GPU-free core
 (ingestion, local frames, filters, BVH / k-d tree, culling, picking, camera)
 that runs and tests headless.
 
-![demo](docs/src/assets/demo.png)
+![A survey scene: a terrain point cloud colored by height, two buildings outlined in yellow, a lawnmower-pattern UAV flight path shaded from blue to red, a small CAD disc, and labels with a distance measurement](docs/src/assets/demo.png)
 
-![live](docs/src/assets/live.png)
+![A rover in a field of posts, surrounded by LiDAR scans that fade with age, with its circular path drawn in white](docs/src/assets/live.png)
 
 *`examples/demo.jl` (top): a cycloidal-drive disc (CAD), 480k LiDAR points after
 outlier removal, GIS parcels reprojected from lon/lat into ENU, and a UAV
 survey trajectory colored by time. `examples/live.jl` (bottom): a rover streaming a simulated LiDAR, points colored by scan age.*
 
-The [documentation](https://rainerrodrigues.github.io/SpatialRender.jl/dev/) has step-by-step
-tutorials ([getting started](https://rainerrodrigues.github.io/SpatialRender.jl/dev/tutorials/getting_started/),
-[point clouds](https://rainerrodrigues.github.io/SpatialRender.jl/dev/tutorials/point_clouds/),
-[maps and frames](https://rainerrodrigues.github.io/SpatialRender.jl/dev/tutorials/maps_and_frames/),
-[live robot data](https://rainerrodrigues.github.io/SpatialRender.jl/dev/tutorials/live_robot/),
-[replaying ROS 2 bags](https://rainerrodrigues.github.io/SpatialRender.jl/dev/tutorials/replay_bags/)),
+The [documentation](https://rainerrodrigues.github.io/SpatialRender.jl/stable/) has step-by-step
+tutorials ([getting started](https://rainerrodrigues.github.io/SpatialRender.jl/stable/tutorials/getting_started/),
+[point clouds](https://rainerrodrigues.github.io/SpatialRender.jl/stable/tutorials/point_clouds/),
+[maps and frames](https://rainerrodrigues.github.io/SpatialRender.jl/stable/tutorials/maps_and_frames/),
+[live robot data](https://rainerrodrigues.github.io/SpatialRender.jl/stable/tutorials/live_robot/),
+[replaying ROS 2 bags](https://rainerrodrigues.github.io/SpatialRender.jl/stable/tutorials/replay_bags/)),
 a guide per topic and the full API reference. The tutorials' code runs on every
 documentation build, and their images are its output.
 
@@ -36,8 +37,8 @@ using SpatialRender
 
 scene = Scene()
 load!(scene, "scan.las")              # first georeferenced file sets the local frame
-load!(scene, "boundaries.geojson")    # reprojected into the same frame
-add!(scene, load_stl("bracket.stl"; scale = 1e-3))   # mm CAD → m
+load!(scene, "boundaries.geojson")    # in the survey's projection: placed in the same frame
+add!(scene, load_stl("bracket.stl"; scale = 1e-3))   # local CAD coordinates, mm → m
 open_viewer(scene)
 ```
 
@@ -266,7 +267,7 @@ Besides the unit tests, the readers were checked against public test data:
 | 33 LAS files: versions 1.0–1.4, point formats 0–3, 6 and 7, extra bytes, many VLRs, deliberately broken files | PDAL's test data | identical to LasIO.jl on every point where LasIO can read the file (positions within 0.12 mm); the header bounds agree elsewhere |
 | ASCII and binary STL (the same parts in both encodings), OBJ with normals and UVs | three.js examples | both encodings give identical triangles |
 | 20 GeoJSON files with nulls, BOMs, collections and invalid JSON | GDAL's test data | geometry counts match an independent count |
-| A 25-minute, 1.3 GB recording from an autonomous shuttle bus: 9 LiDAR topics (Velodyne VLP-16, localisation and safety scanners), 4 odometry sources, GNSS and TF | [nUWAy2](https://huggingface.co/datasets/xrkong/nuway_rosbag) (MIT) | all 70 topic counts match `metadata.yaml`; every point cloud decodes in four real field layouts; scans placed via TF register scan to scan (no convention error: the inverse transform fits 9× worse) |
+| A 25-minute, 1.3 GB recording from an autonomous shuttle bus: 9 LiDAR topics (Velodyne VLP-16, localization and safety scanners), 4 odometry sources, GNSS and TF | [nUWAy2](https://huggingface.co/datasets/xrkong/nuway_rosbag) (MIT) | all 70 topic counts match `metadata.yaml`; every point cloud decodes in four real field layouts; scans placed via TF register scan to scan (no convention error: the inverse transform fits 9× worse) |
 | 60 s of a handheld forest walk: Ouster OS0-64 at 20 Hz, `/tf` map → body for every scan, `/tf_static` mountings including the Ouster's 180° sensor → lidar yaw | [Forest walks 2026-08-12](https://doi.org/10.5281/zenodo.24378954) (CC BY 4.0) | all 13 published static transforms reproduced (≤ 5e-14); `/tf` poses match the published trajectory to 1 µm; scans placed through the full TF chain lie on the dataset's registered map with a median of 4.3 cm, 99.6 % within 10 cm (the map's 0.1 m voxels limit this). Without `/tf_static`: 20 cm, 30 %. Reproduce with `benchmark/realdata_tf_alignment.jl` |
 
 The shuttle recording showed what real logs look like: `/tf_static` not

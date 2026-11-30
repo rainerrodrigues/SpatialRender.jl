@@ -237,7 +237,18 @@ end
 schema_name(f::MCAPFile, ch::UInt16) = (c = f.channels[ch]; s = get(f.schemas, c.schema_id, nothing);
                                         s === nothing ? "" : s.name)
 
-"Topics with their schema names and message counts."
+"""
+    topics(bag::MCAPFile) -> Vector{NamedTuple}
+
+One entry per channel, sorted by topic: `(topic, type, count, channel)` with
+the schema (message type) name and the number of messages.
+
+```julia
+for t in topics(open_mcap("drive.mcap"))
+    println(t.topic, "  ", t.type, "  ", t.count)
+end
+```
+"""
 function topics(f::MCAPFile)
     counts = Dict{UInt16, Int}()
     for m in f.messages
@@ -247,6 +258,12 @@ function topics(f::MCAPFile)
           for (id, c) in f.channels]; by = x -> x.topic)
 end
 
+"""
+    time_range(bag::MCAPFile) -> (first, last)
+
+Log times of the first and last message in nanoseconds (`(0, 0)` for an
+empty file).
+"""
 time_range(f::MCAPFile) = isempty(f.messages) ? (0, 0) : (f.messages[1].log_time, f.messages[end].log_time)
 
 function Base.show(io::IO, ::MIME"text/plain", f::MCAPFile)
@@ -322,7 +339,20 @@ function add_channel!(w::MCAPWriter, topic::AbstractString, schema_id::Integer;
     return UInt16(w.nchannels)
 end
 
-"Append a message (log time in nanoseconds)."
+"""
+    write_message!(writer, channel, log_time, data; publish_time=log_time, sequence=0) -> writer
+
+Append one message to `channel` (from [`add_channel!`](@ref)). `log_time` and
+`publish_time` are in nanoseconds; `data` is the CDR-encoded message, e.g.
+from `encode_pointcloud2`, `encode_odometry` or `encode_tf`.
+
+```julia
+w = MCAPWriter("drive.mcap")
+odom = add_channel!(w, "/odom", add_schema!(w, "nav_msgs/msg/Odometry"))
+write_message!(w, odom, 0, encode_odometry(StampedTransform(0, "map", "base_link", Vec3d(0, 0, 0), Quat())))
+close(w)
+```
+"""
 function write_message!(w::MCAPWriter, channel::Integer, log_time::Integer, data::AbstractVector{UInt8};
                         publish_time::Integer=log_time, sequence::Integer=0)
     b = IOBuffer()

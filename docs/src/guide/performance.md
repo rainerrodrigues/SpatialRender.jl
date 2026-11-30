@@ -10,7 +10,8 @@ instead of trying the discrete one. SpatialRender sets `GALLIUM_DRIVER=d3d12`
 and tries `MESA_D3D12_DEFAULT_ADAPTER_NAME` = NVIDIA, AMD, Intel, then the
 default. Each candidate is checked with a real context; if none works, the
 original environment is restored and rendering stays on the CPU.
-`configure_gpu!()` reports what was chosen.
+[`configure_gpu!`](@ref) reports what was chosen, and [`gl_info`](@ref) shows
+the active OpenGL renderer and version.
 
 - Your own `GALLIUM_DRIVER` is never overridden.
 - `SPATIALRENDER_GPU_AUTOCONFIG=0` disables the selection.
@@ -60,9 +61,4 @@ needed); CI runs it on every push and reports the table in the job summary:
 
 ```bash
 julia -t auto --project benchmark/pipeline.jl 2000000
-```
-
-```@docs; canonical=false
-configure_gpu!
-gl_info
 ```

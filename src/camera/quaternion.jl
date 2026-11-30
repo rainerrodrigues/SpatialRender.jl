@@ -74,7 +74,7 @@ function slerp(a::Quat, b::Quat, t::Real)
     if d < 0                                    # take the short way round
         b = Quat(-b.w, -b.x, -b.y, -b.z); d = -d
     end
-    if d > 0.9995                               # nearly parallel: lerp + renormalise
+    if d > 0.9995                               # nearly parallel: lerp + renormalize
         return normalize(Quat(a.w + t * (b.w - a.w), a.x + t * (b.x - a.x),
                               a.y + t * (b.y - a.y), a.z + t * (b.z - a.z)))
     end

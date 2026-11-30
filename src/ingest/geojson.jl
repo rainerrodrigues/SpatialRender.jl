@@ -9,7 +9,7 @@ Read a GeoJSON file. Lines and polygon rings become a [`LineLayer`](@ref);
 `Point`/`MultiPoint` features become a [`PointCloud`](@ref) of markers.
 
 Coordinates are taken as WGS84 longitude/latitude and reprojected into
-`frame`. With `frame=nothing` an [`ENUFrame`](@ref) at the centre of the
+`frame`. With `frame=nothing` an [`ENUFrame`](@ref) at the center of the
 data's lon/lat bounds is used. `height` is added to 2-D coordinates (drape
 boundaries slightly above terrain). A feature property `"stroke"` holding a
 `#rrggbb` color overrides `color`.
