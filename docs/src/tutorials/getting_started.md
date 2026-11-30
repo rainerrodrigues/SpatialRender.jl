@@ -14,7 +14,7 @@ Pkg.add("SpatialRender")
 ## A scene
 
 A [`Scene`](@ref) holds layers that share one coordinate frame. Coordinates
-are metres, with Z up.
+are meters, with Z up.
 
 ```@example start
 using SpatialRender
@@ -47,7 +47,7 @@ add!(scene, box)
 ### A point cloud
 
 A [`PointCloud`](@ref) can be made from a vector of points, with optional
-intensity, colour and classification per point. Real data usually comes from
+intensity, color and classification per point. Real data usually comes from
 LAS files (see the [point cloud tutorial](point_clouds.md)).
 
 ```@example start
@@ -59,7 +59,7 @@ add!(scene, PointCloud(ground; intensity = rand(rng, length(ground)), name = "gr
 
 ### A trajectory
 
-[`trajectory`](@ref) turns a sequence of positions into a line layer, coloured
+[`trajectory`](@ref) turns a sequence of positions into a line layer, colored
 from blue (start) to red (end) so the direction of travel is visible.
 
 ```@example start
@@ -75,8 +75,12 @@ which notebooks (Jupyter, VS Code, Pluto) and these pages display directly.
 With no camera given, it frames the whole scene from the south-west.
 
 ```@example start
-snapshot(scene; width = 900, height = 500)
+img = snapshot(scene; width = 900, height = 500)
+write_png("start-1.png", img.pixels) # hide
+nothing # hide
 ```
+
+![A brown box on a square patch of ground points, circled by a two-turn spiral trajectory shaded from blue to red, seen from the south-west above a grid](start-1.png)
 
 *The first scene*
 
@@ -87,8 +91,12 @@ For a chosen viewpoint, pass a [`Camera`](@ref):
 
 ```@example start
 camera = Camera(position = Vec3d(10, -14, 9), target = Vec3d(0, 0, 0.5))
-snapshot(scene; width = 900, height = 500, camera)
+img = snapshot(scene; width = 900, height = 500, camera)
+write_png("start-2.png", img.pixels) # hide
+nothing # hide
 ```
+
+![The same box, ground points and spiral trajectory, seen from a lower viewpoint further south](start-2.png)
 
 *The same scene from another viewpoint*
 
@@ -103,7 +111,7 @@ open_viewer(scene)
 
 Drag with the left mouse button to orbit, the right button to pan, and scroll
 to zoom; press `H` in the window for all controls. Useful keys to try first:
-`1`–`5` change the point colouring, `M` toggles the mesh wireframe, `R` enters
+`1`–`5` change the point coloring, `M` toggles the mesh wireframe, `R` enters
 measure mode (click two points), and `F` frames the whole scene.
 
 ## Changing the scene
@@ -113,8 +121,12 @@ changes its pose, not its data.
 
 ```@example start
 set_pose!(box, Vec3d(0, 0, 2), Quat(Vec3d(0, 0, 1), π / 6))   # lift and turn the box
-snapshot(scene; width = 900, height = 500, camera)
+img = snapshot(scene; width = 900, height = 500, camera)
+write_png("start-3.png", img.pixels) # hide
+nothing # hide
 ```
+
+![The box lifted above the ground points and turned by 30 degrees, inside the spiral trajectory](start-3.png)
 
 *The box moved by its pose*
 

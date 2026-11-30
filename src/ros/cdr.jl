@@ -1,4 +1,4 @@
-# ROS 2 message (de)serialisation: CDR little-endian ("XCDR1"), as written by
+# ROS 2 message (de)serialization: CDR little-endian ("XCDR1"), as written by
 # rmw_fastrtps / rmw_cyclonedds into bags. Primitives are aligned to their own
 # size, counted from the end of the 4-byte encapsulation header.
 
@@ -111,9 +111,9 @@ const PF_DATATYPES = Dict(1 => Int8, 2 => UInt8, 3 => Int16, 4 => UInt16, 5 => I
     decode_pointcloud2(d; intensity_range=nothing) -> (stamp, frame_id, Vector{PointVertex})
 
 Decode a sensor_msgs/PointCloud2. Uses the `x`, `y`, `z` fields (float32 or
-float64), `intensity` (any numeric type; normalised by `intensity_range`,
+float64), `intensity` (any numeric type; normalized by `intensity_range`,
 default 255 for floats and the type's maximum for integers), `rgb`/`rgba`
-(packed) and `ring` (stored as the classification, so class colouring shows
+(packed) and `ring` (stored as the classification, so class coloring shows
 LiDAR rings). Non-finite points are dropped.
 """
 function decode_pointcloud2(d; intensity_range=nothing)

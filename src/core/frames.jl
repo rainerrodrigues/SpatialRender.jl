@@ -7,7 +7,7 @@
 
 """
 A mapping from source coordinates (Float64) to the scene's local Cartesian
-frame (metres, Z up).
+frame (meters, Z up).
 """
 abstract type LocalFrame end
 
@@ -17,7 +17,28 @@ abstract type LocalFrame end
 Coordinates are already local (CAD parts, simulated data).
 """
 struct IdentityFrame <: LocalFrame end
+"""
+    to_local(frame, p) -> Vec3d
+
+Convert source coordinates `p` into the frame's local Cartesian coordinates
+(meters, Z up). `p` is `(lon, lat[, h])` for an [`ENUFrame`](@ref) and
+`(x, y[, z])` for an [`OffsetFrame`](@ref) or [`IdentityFrame`](@ref); a
+missing third coordinate is 0. [`to_world`](@ref) is the inverse.
+
+```julia
+enu = ENUFrame(47.3769, 8.5417)
+to_local(enu, (8.5427, 47.3769))      # ≈ (75.5, 0, 0): 0.001° east
+```
+"""
 to_local(::IdentityFrame, p) = Vec3d(p[1], p[2], length(p) > 2 ? p[3] : 0.0)
+"""
+    to_world(frame, p) -> Vec3d
+
+Convert local coordinates back to source coordinates: `(lon, lat, h)` for
+an [`ENUFrame`](@ref), projected `(x, y, z)` for an [`OffsetFrame`](@ref).
+The inverse of [`to_local`](@ref); use the two together to move points
+between frames.
+"""
 to_world(::IdentityFrame, p) = Vec3d(p)
 
 """
@@ -40,8 +61,8 @@ const WGS84_E2 = WGS84_F * (2 - WGS84_F)
 """
     geodetic_to_ecef(lat, lon, h) -> Vec3d
 
-WGS84 latitude / longitude in degrees and ellipsoidal height in metres to
-Earth-centred, Earth-fixed coordinates.
+WGS84 latitude / longitude in degrees and ellipsoidal height in meters to
+Earth-centered, Earth-fixed coordinates.
 """
 function geodetic_to_ecef(lat, lon, h=0.0)
     φ, λ = deg2rad(lat), deg2rad(lon)
@@ -55,7 +76,7 @@ end
     ecef_to_geodetic(p) -> (lat, lon, h)
 
 Inverse of [`geodetic_to_ecef`](@ref) (Bowring's method with two refinement
-iterations; sub-millimetre near the Earth's surface).
+iterations; sub-millimeter near the Earth's surface).
 """
 function ecef_to_geodetic(p)
     x, y, z = p
@@ -88,7 +109,7 @@ end
 """
     ENUFrame(lat0, lon0, h0=0)
 
-Local East-North-Up tangent frame at a geodetic origin (degrees, metres).
+Local East-North-Up tangent frame at a geodetic origin (degrees, meters).
 Source points are `(lon, lat[, h])`, the GeoJSON axis order.
 """
 struct ENUFrame <: LocalFrame
@@ -101,7 +122,19 @@ end
 ENUFrame(lat0, lon0, h0=0.0) =
     ENUFrame(lat0, lon0, h0, geodetic_to_ecef(lat0, lon0, h0), enu_rotation(lat0, lon0))
 
+"""
+    ecef_to_enu(frame::ENUFrame, p) -> Vec3d
+
+Earth-centered, Earth-fixed coordinates (meters) to the frame's local
+East-North-Up coordinates. See also [`geodetic_to_ecef`](@ref).
+"""
 ecef_to_enu(f::ENUFrame, p) = f.R * (Vec3d(p) - f.origin_ecef)
+"""
+    enu_to_ecef(frame::ENUFrame, e) -> Vec3d
+
+Local East-North-Up coordinates to Earth-centered, Earth-fixed coordinates
+(meters); the inverse of [`ecef_to_enu`](@ref).
+"""
 enu_to_ecef(f::ENUFrame, e) = f.R' * Vec3d(e) + f.origin_ecef
 to_local(f::ENUFrame, p) = ecef_to_enu(f, geodetic_to_ecef(p[2], p[1], length(p) > 2 ? p[3] : 0.0))
 function to_world(f::ENUFrame, e)

@@ -24,7 +24,7 @@ end
 """
     gl_info() -> (vendor, renderer, version, software)
 
-Describe the current GL context; `software` is true for CPU rasterisers
+Describe the current GL context; `software` is true for CPU rasterizers
 (llvmpipe, softpipe, SwiftShader, Microsoft Basic Render).
 """
 function gl_info()
@@ -368,7 +368,20 @@ function _title!(v::Viewer, st, dt)
 end
 _si(n) = n >= 1_000_000 ? @sprintf("%.1fM", n / 1e6) : n >= 1000 ? @sprintf("%.1fk", n / 1e3) : string(n)
 
-"Run the event / render loop until the window is closed."
+"""
+    run!(viewer) -> viewer
+
+Run the event and render loop until the window is closed, yielding to other
+Julia tasks between frames so data feeds keep running. Use it after
+`open_viewer(scene; block = false)`; to interleave rendering with your own
+loop instead, call `step!(viewer)` once per iteration.
+
+```julia
+v = open_viewer(scene; block = false)
+Threads.@spawn feed_scans(v)        # your producer task
+run!(v)
+```
+"""
 function run!(v::Viewer)
     print(HELP)
     while step!(v)

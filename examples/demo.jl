@@ -23,7 +23,7 @@ function cycloidal_disc(; lobes=10, R=4.0, Rr=0.45, E=0.25, thickness=0.8, n=120
     v = MeshVertex[]; idx = UInt32[]
     vert!(p) = (push!(v, MeshVertex(p + o, Vec3f(0, 0, 1))); UInt32(length(v) - 1))
     zt = Vec3f(0, 0, thickness)
-    ct, cb = vert!(zt), vert!(Vec3f(0, 0, 0))                # cap centres (star-shaped profile)
+    ct, cb = vert!(zt), vert!(Vec3f(0, 0, 0))                # cap centers (star-shaped profile)
     top = [vert!(p + zt) for p in prof]; bot = [vert!(p) for p in prof]
     for i in 1:n
         j = i % n + 1
@@ -57,7 +57,7 @@ clean = apply_filter(StatisticalOutlierFilter(k=8, nsigma=2.5), raw)
 add!(scene, clean)
 
 # --- GIS: parcel outlines given in lon/lat, reprojected into ENU ------------
-deg(e, n) = (LON0 + e / (111_320 * cosd(LAT0)), LAT0 + n / 110_540)   # metres → lon/lat
+deg(e, n) = (LON0 + e / (111_320 * cosd(LAT0)), LAT0 + n / 110_540)   # meters → lon/lat
 parcels = [[deg(15, 10), deg(35, 10), deg(35, 30), deg(15, 30), deg(15, 10)],
            [deg(-42, -27), deg(-18, -27), deg(-18, -3), deg(-42, -3), deg(-42, -27)]]
 write(joinpath(tempdir(), "parcels.geojson"), """

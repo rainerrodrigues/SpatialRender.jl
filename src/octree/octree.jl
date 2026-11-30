@@ -11,7 +11,8 @@ struct OctreeNode
 end
 
 """
-    OctreeCloud(dir; point_budget=3_000_000, min_node_pixels=80, point_size=2, color_mode)
+    OctreeCloud(dir; name=basename(dir), point_budget=3_000_000, min_node_pixels=80,
+                point_size=2, color_mode=nothing, adaptive_size=true)
 
 A point cloud converted with [`build_octree`](@ref) and streamed from disk.
 With `adaptive_size` (default) each node's points are drawn at a world size
@@ -24,7 +25,7 @@ background thread) and kept on the GPU, within `point_budget` points.
 Nodes are refined while their projected size exceeds `min_node_pixels`.
 
 The layer's coordinates are relative to `frame(cloud)` (an `OffsetFrame` at
-the data centre); load other data with that frame to overlay it.
+the data center); load other data with that frame to overlay it.
 """
 mutable struct OctreeCloud <: Layer
     name::String
@@ -119,7 +120,7 @@ function _octant_table(nodes)
     end
 end
 
-"Typical distance between neighbouring points stored in node `i`."
+"Typical distance between neighboring points stored in node `i`."
 node_spacing(o::OctreeCloud, i::Integer) = Float32(maximum(extent(o.nodes[i].box)) / o.spacing_div)
 
 node_points(o::OctreeCloud, i::Integer) = view(o.data, o.nodes[i].offset+1:o.nodes[i].offset+o.nodes[i].count)

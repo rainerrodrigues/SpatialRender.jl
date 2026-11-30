@@ -1,4 +1,4 @@
-# Scene → GPU synchronisation and the per-frame render pass.
+# Scene → GPU synchronization and the per-frame render pass.
 
 """
     Renderer(scene; settings=RenderSettings())

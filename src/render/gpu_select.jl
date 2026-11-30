@@ -9,7 +9,7 @@
 #     instead of trying the discrete GPU, and context creation fails outright.
 #
 # `configure_gpu!` fixes both: it sets GALLIUM_DRIVER=d3d12 and
-# MESA_D3D12_DEFAULT_ADAPTER_NAME, re-initialises GLFW (GLX reads these when
+# MESA_D3D12_DEFAULT_ADAPTER_NAME, re-initializes GLFW (GLX reads these when
 # the display is opened, which GLFW does at init), and verifies each
 # candidate with a real hidden context, keeping the first hardware renderer.
 # If none works the environment is restored, so the CPU fallback still runs.
@@ -17,7 +17,7 @@
 const GPU_CONFIGURED = Ref(false)
 const GPU_SELECTION = Ref("not configured")
 
-"Running under WSL2 with GPU paravirtualisation?"
+"Running under WSL2 with GPU paravirtualization?"
 is_wsl_gpu() = Sys.islinux() && ispath("/dev/dxg")
 
 # Renderer string of a throwaway hidden context, or nothing if none can be made.

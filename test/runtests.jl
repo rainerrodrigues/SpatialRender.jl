@@ -138,12 +138,12 @@ end
     back, f2 = load_las(tmp("t.las"); frame=fr, gps_time=true)
     @test length(back) == n
     err = maximum(norm(back.vertices[i].position - pc.vertices[i].position) for i in 1:n)
-    @test err < 1e-3                                     # mm quantisation, no Float32 loss
+    @test err < 1e-3                                     # mm quantization, no Float32 loss
     @test all(back.vertices[i].classification == pc.vertices[i].classification for i in 1:n)
     @test all(back.vertices[i].rgba == pc.vertices[i].rgba for i in 1:n)
     @test back.gps_time ≈ pc.gps_time
     @test back.color_mode == Int32(COLOR_RGB)
-    # default frame: centred on the file's bounds, so local coordinates are small
+    # default frame: centered on the file's bounds, so local coordinates are small
     c, fc = load_las(tmp("t.las"))
     @test fc isa OffsetFrame && maximum(maximum(abs.(v.position)) for v in c.vertices) < 60
     @test length(first(load_las(tmp("t.las"); stride=10))) == n ÷ 10
@@ -758,7 +758,7 @@ end
     q, qf = @test_logs (:warn, r"does not contain the points") load_las(tmp("badbox.las"))
     @test maximum(maximum(abs.(v.position)) for v in q.vertices) < 200
     @test Vec3d(q.vertices[1].position) + qf.origin ≈ Vec3d(600_001, 5_000_002, 100.5) atol = 1e-3
-    # extra bytes after each standard record: the header record length is honoured
+    # extra bytes after each standard record: the header record length is honored
     rl = Int(reinterpret(UInt16, b[106:107])[1]); n = 50; base = Int(reinterpret(UInt32, b[97:100])[1])
     xb = vcat(b[1:base], reduce(vcat, [vcat(b[base+(i-1)*rl+1:base+i*rl], fill(0xee, 7)) for i in 1:n]))
     xb[106:107] .= reinterpret(UInt8, [UInt16(rl + 7)])
@@ -1051,7 +1051,7 @@ end
         tri = TriMesh([MeshVertex(Vec3f(-1, -1, 0), Vec3f(0, 0, 1)), MeshVertex(Vec3f(1, -1, 0), Vec3f(0, 0, 1)),
                        MeshVertex(Vec3f(0, 1, 0), Vec3f(0, 0, 1))], UInt32[0, 1, 2]; color=Vec4f(1, 0, 0, 1))
         add!(s2, tri)
-        live = add!(s2, StreamingPointCloud(1000; point_size=6, color_mode=COLOR_INTENSITY))   # grey: not counted as red
+        live = add!(s2, StreamingPointCloud(1000; point_size=6, color_mode=COLOR_INTENSITY))   # gray: not counted as red
         push_scan!(live, [Vec3f(x, y, 0.5) for x in 2.5:0.1:3.5, y in -1:0.1:1][:])   # beside the triangle
         cam = Camera(position=Vec3d(0, -0.01, 10), target=Vec3d(0, 0, 0), aspect=1.0)
         reddish(img) = count(p -> p[1] > 150 && p[2] < 80 && p[3] < 80, img)

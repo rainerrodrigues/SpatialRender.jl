@@ -1,4 +1,4 @@
-# Neighbour search without per-point allocations.
+# Neighbor search without per-point allocations.
 #
 # `KHeap` is a fixed-size max-heap for the k smallest distances. `GridNeighbors`
 # sorts points into a uniform grid (cell size ≈ 2 × mean spacing) and answers
@@ -12,11 +12,11 @@
 Run `kernel!(range, args...)` over chunks of `1:n` on all threads. Unlike a
 `Threads.@threads` loop body, the kernel is a named function with explicit
 arguments: on Julia 1.12, calls made from inside a `@threads` closure were
-not specialised and boxed their arguments on every iteration (~130 bytes
+not specialized and boxed their arguments on every iteration (~130 bytes
 per point in the filters).
 """
 function threaded_chunks(kernel!::F, n::Integer, args::Vararg{Any, N}) where {F, N}
-    # (::F and Vararg{Any, N} force specialisation: a function argument that is
+    # (::F and Vararg{Any, N} force specialization: a function argument that is
     # only passed along, or plain varargs, would otherwise compile generically)
     n == 0 && return
     @sync for r in Iterators.partition(1:n, cld(n, 4 * Threads.nthreads()))
@@ -217,7 +217,7 @@ function _knn_all_cells!(heap::KHeap, g::GridNeighbors, p::Vec3f, exclude)
     return heap
 end
 
-"Number of points within `r` of `p` (excluding original index `exclude`), stopping at `limit`. Positional arguments: keyword calls from threaded loops were not specialised and boxed every argument."
+"Number of points within `r` of `p` (excluding original index `exclude`), stopping at `limit`. Positional arguments: keyword calls from threaded loops were not specialized and boxed every argument."
 function count_within(g::GridNeighbors, p::Vec3f, r::Float32, exclude::Integer=0, limit::Integer=typemax(Int))
     c = _cell(g, p)
     s = ceil(Int, r / g.h)

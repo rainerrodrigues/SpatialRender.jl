@@ -17,8 +17,8 @@ Quick start:
 ```julia
 using SpatialRender
 scene = Scene()
-add!(scene, load_mesh("part.stl"))
-load!(scene, "scan.las")   # sets the scene frame from the file
+load!(scene, "scan.las")                    # the first georeferenced file sets the scene frame
+add!(scene, load_mesh("part.stl"; scale = 1e-3))   # mm CAD → m
 open_viewer(scene)
 ```
 """

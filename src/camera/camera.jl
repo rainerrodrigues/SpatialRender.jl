@@ -2,10 +2,19 @@
 # Camera frame (OpenGL convention): looks down -Z, +Y up, +X right.
 
 """
-    Camera(; position, target, fov=50°, near=0.05, far=1e4)
+    Camera(; position=Vec3d(10, -10, 8), target=Vec3d(0, 0, 0), fov=deg2rad(50),
+             near=0.05, far=1e4, aspect=16/9)
 
-Perspective (or orthographic) camera with a quaternion orientation.
-`distance` is the distance to the pivot used by orbit, pan and zoom.
+Perspective (or orthographic) camera with a quaternion orientation, placed at
+`position` and looking at `target`. `fov` is the vertical field of view in
+radians; `aspect` (width / height) is updated by the viewer and by
+[`snapshot`](@ref) to match the image. `distance` is the distance to the
+pivot used by orbit, pan and zoom.
+
+```julia
+camera = Camera(position = Vec3d(10, -14, 9), target = Vec3d(0, 0, 0.5))
+snapshot(scene; camera)
+```
 """
 mutable struct Camera
     position::Vec3d
@@ -33,9 +42,10 @@ up(c::Camera) = rotate(c.orientation, Vec3d(0, 1, 0))
 target(c::Camera) = c.position + c.distance * forward(c)
 
 """
-    look_at!(cam, target; up=Z) -> cam
+    look_at!(cam, target; worldup=Vec3d(0, 0, 1)) -> cam
 
-Point the camera at `target`, keeping the horizon level (world Z up).
+Point the camera at `target`, keeping the horizon level with respect to
+`worldup` (world Z by default).
 """
 function look_at!(c::Camera, tgt; worldup=Vec3d(0, 0, 1))
     f = Vec3d(tgt) - c.position
@@ -73,6 +83,12 @@ function projection_matrix(c::Camera)
     return Mat4f(t / a, 0, 0, 0,  0, t, 0, 0,  0, 0, -(f + n) / (f - n), -1,  0, 0, -2f * n / (f - n), 0)
 end
 
+"""
+    view_projection(camera) -> Mat4f
+
+World → clip matrix: `projection_matrix(camera) * view_matrix(camera)`. Pass
+it to [`frustum_from_matrix`](@ref) for culling.
+"""
 view_projection(c::Camera) = projection_matrix(c) * view_matrix(c)
 
 "Pixels per radian of view angle for a viewport `height` pixels tall (for LOD and picking)."
@@ -126,7 +142,7 @@ end
 """
     fly_move!(cam, v)
 
-Move by `v` in camera axes (`v[1]` right, `v[2]` up, `v[3]` forward), metres.
+Move by `v` in camera axes (`v[1]` right, `v[2]` up, `v[3]` forward), meters.
 """
 function fly_move!(c::Camera, v)
     c.position += v[1] * right(c) + v[2] * Vec3d(0, 0, 1) + v[3] * forward(c)
@@ -152,7 +168,7 @@ end
     frame!(cam, box; margin=1.0)
 
 Keep the view direction and move so `box` fills the view; the pivot moves
-to the box centre. Also sets near / far planes for the box.
+to the box center. Also sets near / far planes for the box.
 """
 function frame!(c::Camera, b::AABB; margin=1.0)
     isempty(b) && return c

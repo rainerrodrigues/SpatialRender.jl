@@ -7,7 +7,7 @@
 # uniform subsample: drawing a shorter prefix for distant chunks is a
 # continuous level of detail with no extra memory.
 #
-# The same chunks answer nearest-neighbour and radius queries (chunks are
+# The same chunks answer nearest-neighbor and radius queries (chunks are
 # visited nearest box first), so the index costs ~40 bytes per *chunk*, not
 # per point.
 
@@ -62,7 +62,7 @@ Base.length(v::VisibleRanges) = v.n
     PointIndex
 
 Chunked k-d tree over a [`PointCloud`](@ref), used for culling, level of
-detail, picking and neighbour queries. Build with [`build_point_index`](@ref).
+detail, picking and neighbor queries. Build with [`build_point_index`](@ref).
 """
 struct PointIndex
     chunks::ChunkTable

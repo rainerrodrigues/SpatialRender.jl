@@ -99,7 +99,7 @@ function _robot_frame(tree::FrameTree, fixed::String)
     return isempty(cands) ? nothing : last(maximum(cands))
 end
 
-"An RGB axes triad (x red, y green, z blue) as a line layer, `len` metres long."
+"An RGB axes triad (x red, y green, z blue) as a line layer, `len` meters long."
 function axes_marker(len::Real; name="axes", width=3)
     L = Float32(len)
     LineLayer([Polyline([Vec3f(0, 0, 0), Vec3f(L, 0, 0)], Vec4f(0.95, 0.25, 0.25, 1)),
@@ -121,17 +121,19 @@ end
 
 """
     open_bag(path; scene=Scene(), fixed_frame=nothing, topics=nothing, cloud_capacity=2_000_000,
-             history=3.0, intensity_range=nothing, marker_size=nothing) -> BagPlayer
+             history=:auto, intensity_range=nothing, marker_size=nothing,
+             static_transforms=StampedTransform[], missing_frames=:robot,
+             max_tf_gap=2.0, skip_gaps=true) -> BagPlayer
 
 Open a ROS 2 bag (an `.mcap` file or a rosbag2 directory) for replay into
 `scene` and add a layer per supported topic:
 
-| message type                     | shown as                                              |
-|----------------------------------|-------------------------------------------------------|
-| `sensor_msgs/PointCloud2`        | streaming cloud, each scan placed via TF at its stamp |
-| `nav_msgs/Odometry`, `PoseStamped` | full trajectory + an axes marker at the current pose |
-| `nav_msgs/Path`                  | the latest path at the current time                    |
-| `sensor_msgs/NavSatFix`          | ENU track, first fix anchored at the robot's pose      |
+| Message type | Shown as |
+|:--- |:--- |
+| `sensor_msgs/PointCloud2` | streaming cloud, each scan placed via TF at its stamp |
+| `nav_msgs/Odometry`, `geometry_msgs/PoseStamped` | full trajectory + an axes marker at the current pose |
+| `nav_msgs/Path` | the latest path at the current time |
+| `sensor_msgs/NavSatFix` | ENU track, first fix anchored at the robot's pose |
 
 `/tf` and `/tf_static` build the frame tree. Everything is drawn in
 `fixed_frame` (default: `map`, `world`, `odom`, else the tree's root).
@@ -411,10 +413,11 @@ status(p::BagPlayer) = @sprintf("%s %.2f / %.2f s   x%g   frame %s   %d scans%s"
                                 p.fixed_frame, p.scans, p.skipped > 0 ? "   ($(p.skipped) empty stretches skipped)" : "")
 
 """
-    replay(path; kwargs...) -> Viewer
+    replay(path; title="SpatialRender replay", width=1280, height=800, block=true, kwargs...) -> Viewer
 
 Open a ROS 2 bag and replay it in a viewer window (playing from the start).
-Keyword arguments go to [`open_bag`](@ref); `title`, `width`, `height` to the viewer.
+Other keyword arguments go to [`open_bag`](@ref); `title`, `width`, `height`
+and `block` go to [`open_viewer`](@ref).
 """
 function replay(path::AbstractString; title="SpatialRender replay", width=1280, height=800, block=true, kwargs...)
     p = open_bag(path; kwargs...)

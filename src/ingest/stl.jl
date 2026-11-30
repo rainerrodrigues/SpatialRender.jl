@@ -1,15 +1,15 @@
 # STL (binary and ASCII).
 
 """
-    load_stl(path; smooth=false, frame=IdentityFrame(), name=basename(path), scale=1) -> TriMesh
+    load_stl(path; smooth=false, frame=IdentityFrame(), name=basename(path), scale=1, up=:z) -> TriMesh
 
 Read a binary or ASCII STL file.
 
 With `smooth=false` (the default, right for CAD parts) every facet keeps its
 own three vertices and the facet normal, so hard edges stay hard. With
 `smooth=true` coincident vertices are welded and normals averaged.
-`scale` converts units (e.g. `scale=1e-3` for millimetre CAD into metres).
-`up=:y` converts a Y-up model (common from 3D modelling tools) to the
+`scale` converts units (e.g. `scale=1e-3` for millimeter CAD into meters).
+`up=:y` converts a Y-up model (common from 3D modeling tools) to the
 scene's Z-up convention.
 """
 function load_stl(path::AbstractString; smooth::Bool=false, frame::LocalFrame=IdentityFrame(),

@@ -3,9 +3,21 @@
 # directly.
 
 @enum CameraMode OrbitMode FlyMode
+"Camera mode: orbit, pan and zoom about a pivot (the default). `Tab` in the viewer switches to [`FlyMode`](@ref)."
+OrbitMode
+"Camera mode: first-person flight with `W A S D` / `Q E` and mouse look. `Tab` in the viewer switches to [`OrbitMode`](@ref)."
+FlyMode
 @enum DragState IDLE ORBITING PANNING LOOKING
 
-"Keyboard / mouse state shared between callbacks and the frame update."
+"""
+    InputState()
+
+Keyboard and mouse state shared between the GLFW callbacks and the per-frame
+camera update: held keys (`held`, e.g. `:w`, `:shift`), mouse `buttons`
+(left, right, middle), cursor positions, and the scroll accumulated since the
+last frame. The viewer owns one; you only need it when driving a
+`CameraController` from your own window.
+"""
 mutable struct InputState
     held::Set{Symbol}           # held keys, e.g. :w, :shift
     buttons::NTuple{3, Bool}    # left, right, middle
@@ -39,7 +51,7 @@ mutable struct CameraController
     state::DragState
     input::InputState
     rotate_speed::Float64       # radians per pixel
-    fly_speed::Float64          # metres per second
+    fly_speed::Float64          # meters per second
     viewport::NTuple{2, Int}
     dirty::Bool                 # camera changed since last frame
 end
@@ -153,7 +165,13 @@ function update!(ctl::CameraController, dt::Real)
     return d
 end
 
-"Make `p` the orbit pivot without moving the camera (turns it to face `p`)."
+"""
+    set_pivot!(controller, p) -> controller
+
+Make `p` the orbit pivot: the camera stays where it is and turns to face `p`,
+and later orbiting, panning and zooming happen about it. Double-clicking a
+point in the viewer does this.
+"""
 function set_pivot!(ctl::CameraController, p)
     look_at!(ctl.camera, Vec3d(p))
     ctl.dirty = true

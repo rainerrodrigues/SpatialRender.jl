@@ -2,7 +2,7 @@
 #
 # Peak memory is one bucket, not the whole survey:
 # Nodes split only along axes at least half as long as their longest axis, so
-# flat survey data (km wide, tens of metres tall) becomes a quadtree until
+# flat survey data (km wide, tens of meters tall) becomes a quadtree until
 # cells are as small as the height range: no split planes through terrain.
 #
 #   pass 1  count points per cell of a coarse bucket grid (streaming, mmap)
@@ -41,7 +41,7 @@ are taken as already local).
 
 The LAS path is read in `chunk`-point slices through a memory map, so files
 larger than RAM convert. Coordinates are stored relative to the cloud's
-centre (an `OffsetFrame` recorded in `octree.json`).
+center (an `OffsetFrame` recorded in `octree.json`).
 """
 function build_octree(source, out_dir::AbstractString; node_capacity::Int=50_000,
                       bucket_points::Int=4_000_000, spacing_div::Int=128,

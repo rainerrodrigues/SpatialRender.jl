@@ -1,6 +1,6 @@
 # A small stroke font for labels: every glyph is a few polylines on a 4 × 6
 # grid (baseline y = 0, cap height y = 6), drawn by the anti-aliased line
-# shader, so text needs no font files or rasteriser and stays sharp at any
+# shader, so text needs no font files or rasterizer and stays sharp at any
 # size. Lowercase letters render as small capitals.
 
 const Stroke = Vector{NTuple{2, Float32}}
