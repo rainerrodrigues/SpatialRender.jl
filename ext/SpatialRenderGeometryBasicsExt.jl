@@ -8,19 +8,31 @@ using SpatialRender: MeshVertex, TriMesh, IdentityFrame, LocalFrame, Vec3d, Vec3
 import GeometryBasics
 import FileIO
 
+# GeometryBasics 0.4 and 0.5 store per-vertex attributes differently. Supporting
+# both keeps SpatialRender installable next to packages that still need Makie 0.21,
+# which requires GeometryBasics 0.4. The check is on the API, not the version.
+@static if isdefined(GeometryBasics, :vertex_attributes)        # 0.5
+    _expand(m) = GeometryBasics.expand_faceviews(m)   # per-face normals/uvs → per-vertex
+    function _normals_uvs(m)
+        attrs = GeometryBasics.vertex_attributes(m)
+        return get(attrs, :normal, nothing), get(attrs, :uv, nothing)
+    end
+else                                                             # 0.4: no face views
+    _expand(m) = m
+    _normals_uvs(m) = (GeometryBasics.normals(m), GeometryBasics.texturecoordinates(m))
+end
+
 """
     TriMesh(mesh::GeometryBasics.Mesh; frame=IdentityFrame(), scale=1, kwargs...)
 
 Convert a GeometryBasics mesh (any polygon faces, optional per-vertex
-normals and uvs) into a GPU-ready `TriMesh`.
+normals and uvs) into a GPU-ready `TriMesh`. Works with GeometryBasics 0.4 and 0.5.
 """
 function SpatialRender.TriMesh(m::GeometryBasics.Mesh; frame::LocalFrame=IdentityFrame(),
                                scale::Real=1.0, kwargs...)
-    m = GeometryBasics.expand_faceviews(m)
+    m = _expand(m)
     pos = GeometryBasics.coordinates(m)
-    attrs = GeometryBasics.vertex_attributes(m)
-    nrm = get(attrs, :normal, nothing)
-    uv = get(attrs, :uv, nothing)
+    nrm, uv = _normals_uvs(m)
     verts = Vector{MeshVertex}(undef, length(pos))
     for i in eachindex(pos)
         p = pos[i]

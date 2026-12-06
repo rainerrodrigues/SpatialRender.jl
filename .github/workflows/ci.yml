@@ -55,6 +55,28 @@ jobs:
           # Fail loudly on main once the secret is configured; forks can't see it
           fail_ci_if_error: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.CODECOV_TOKEN != '' }}
 
+  geometrybasics-04:
+    # The GeometryBasics extension against GeometryBasics 0.4 (Makie 0.21 era),
+    # which the test matrix never resolves to on its own. Keeps SpatialRender
+    # installable next to packages that still pin Makie 0.21.
+    name: GeometryBasics 0.4 extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.10'
+      - uses: julia-actions/cache@v3
+      - name: Test the extension with GeometryBasics 0.4
+        run: |
+          JULIA_GLFW_PLATFORM=null julia -e '
+            using Pkg
+            Pkg.activate(temp = true)
+            Pkg.develop(path = pwd())
+            Pkg.add(name = "GeometryBasics", version = "0.4")
+            Pkg.add(["FileIO", "MeshIO", "Test"])
+            include("test/geometrybasics.jl")'
+
   benchmark:
     # Core pipeline throughput on synthetic data (no GPU). Reported in the job
     # summary; it doesn't fail the build.
