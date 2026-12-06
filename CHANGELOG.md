@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.3
+
+- The GeometryBasics extension supports GeometryBasics 0.4 as well as 0.5
+  (`[compat] GeometryBasics = "0.4, 0.5"`). The 0.5-only bound made
+  SpatialRender unresolvable next to packages that still need Makie 0.21
+  (which requires GeometryBasics 0.4), for example Caesar.jl with CairoMakie:
+  `Pkg.add` failed with an unsatisfiable ImageCore/ImageBase requirement.
+- The extension now has tests (`test/geometrybasics.jl`), and a CI job runs them
+  against GeometryBasics 0.4.
+
 ## v0.1.2
 
 - `load_laz` decompresses with the `laszip` executable from LAStools_jll, so

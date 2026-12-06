@@ -1193,4 +1193,8 @@ end
     end
 end
 
+
+# GeometryBasics/FileIO extension (also run against GeometryBasics 0.4 in CI)
+include("geometrybasics.jl")
+
 end
