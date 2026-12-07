@@ -4,6 +4,7 @@ using SpatialRender: AABB, center, radius, ntriangles, triangle, ray_box, nchunk
                      rotation_matrix, forward, target, mouse_button!, cursor!, scroll!, key!,
                      update!, set_viewport!, ishit
 using StaticArrays, LinearAlgebra, Random, Test
+using CImGui                 # loads the control-panel extension
 
 const TMP = mktempdir()
 tmp(name) = joinpath(TMP, name)
@@ -662,6 +663,32 @@ end
     @test SpatialRender.rotation_matrix(q) * Vec3d(1, 0, 0) ≈ Vec3d(cos(π / 4), sin(π / 4), 0)
 end
 
+@testset "simulation playback (SimControlState)" begin
+    seen = Float64[]
+    c = SimControlState(2, 6; step_dt=0.5, on_time = t -> push!(seen, t))
+    @test current_time(c) == 2 && !c.playing && playback_span(c) == (2.0, 6.0)
+    @test occursin("PAUSE 2.00 / 6.00 s", SpatialRender.status(c)) && occursin("SimControlState(", repr(c))
+    tick!(c, 1.0); @test c.t == 2 && isempty(seen)              # paused: no time passes
+    play!(c); tick!(c, 1.0); @test c.t == 3 && seen == [3.0]
+    c.rate = 2.0; tick!(c, 0.5); @test c.t == 4
+    tick!(c, 5.0); @test c.t == 6 && !c.playing                 # stops at the end
+    play!(c); @test c.t == 2 && c.playing                       # play at the end restarts
+    toggle!(c); @test !c.playing
+    seek!(c, 100); @test c.t == 6
+    seek!(c, -1); @test c.t == 2
+    n = length(seen); seek!(c, 2); @test length(seen) == n      # no change, no callback
+    step_frame!(c); @test c.t == 2.5
+    play!(c); step_frame!(c, -1); @test c.t == 2 && !c.playing   # stepping pauses
+    seek!(c, 4.5); play!(c); restart!(c); @test c.t == 2 && c.playing   # restart keeps playing
+    loop = SimControlState(0, 1; loop=true); play!(loop); tick!(loop, 1.5)
+    @test loop.t == 0 && loop.playing && occursin("loop", SpatialRender.status(loop))
+    plain = SimControlState(0, 1); play!(plain); tick!(plain, 0.25); @test plain.t == 0.25   # no callback
+    @test_throws ArgumentError SimControlState(1, 1)
+    @test_throws ArgumentError SimControlState(0, Inf)
+    @test_throws ArgumentError SimControlState(0, 1; step_dt=0)
+    @test_throws ArgumentError SimControlState(0, 1; rate=100)
+end
+
 @testset "bag player" begin
     using SpatialRender: status, current_time, StampedTransform
     # 4 s bag: base_link moves +1 m/s along map x; a one-point cloud at the
@@ -1184,8 +1211,72 @@ end
             SpatialRender._on_key(vp, GLFW.KEY_RIGHT_BRACKET, GLFW.PRESS); @test p.rate == 2.0
             SpatialRender._on_key(vp, GLFW.KEY_RIGHT, GLFW.PRESS); @test current_time(p) >= 1.0
             SpatialRender._on_key(vp, GLFW.KEY_HOME, GLFW.PRESS); @test current_time(p) == 0.0
+            SpatialRender._on_key(vp, GLFW.KEY_PERIOD, GLFW.PRESS)
+            @test !p.playing && current_time(p) ≈ 0.1                   # one step, paused
+            SpatialRender._on_key(vp, GLFW.KEY_COMMA, GLFW.PRESS); @test current_time(p) ≈ 0.0
+            @test playback_span(p) == (0.0, SpatialRender.duration(p))
+            play!(p); seek!(p, 2.0); restart!(p); @test current_time(p) == 0.0 && p.playing
             vp.title_time = 0; step!(vp); step!(vp)
             @test any(l -> occursin("PLAY", l), vp.renderer.hud)
+
+            # a simulation clock drives the same keys, status line and panel
+            seen = Float64[]
+            ctrl = SimControlState(0, 10; step_dt=0.5, on_time = t -> push!(seen, t))
+            vs = open_viewer(Scene(); block=false, visible=false, width=900, height=500, player=ctrl, panel=true)
+            skey(k) = SpatialRender._on_key(vs, k, GLFW.PRESS)
+            skey(GLFW.KEY_PERIOD); @test ctrl.t == 0.5
+            skey(GLFW.KEY_COMMA); @test ctrl.t == 0
+            skey(GLFW.KEY_RIGHT); @test ctrl.t == 1
+            skey(GLFW.KEY_RIGHT_BRACKET); @test ctrl.rate == 2
+            skey(GLFW.KEY_LEFT_BRACKET); skey(GLFW.KEY_LEFT_BRACKET); @test ctrl.rate == 0.5
+            skey(GLFW.KEY_SPACE); @test ctrl.playing
+            skey(GLFW.KEY_HOME); @test ctrl.t == 0 && ctrl.playing
+            skey(GLFW.KEY_SPACE); @test !ctrl.playing
+            vs.title_time = 0; step!(vs); step!(vs)
+            @test any(l -> occursin("PAUSE", l) && occursin("step 0.5 s", l), vs.renderer.hud)
+
+            # the control panel (CImGui extension), clicked through ImGui's input queue
+            pn = only(vs.overlays)
+            @test pn isa Base.get_extension(SpatialRender, :SpatialRenderCImGuiExt).ControlPanel
+            @test issetequal(keys(pn.rects), (:restart, :step_back, :play, :step_forward, :time, :rate))
+            function click(name; fx=0.5)
+                x0, y0, x1, y1 = pn.rects[name]
+                CImGui.lib.ImGuiIO_AddMousePosEvent(pn.io, x0 + fx * (x1 - x0), (y0 + y1) / 2); step!(vs)
+                CImGui.lib.ImGuiIO_AddMouseButtonEvent(pn.io, 0, true); step!(vs)
+                CImGui.lib.ImGuiIO_AddMouseButtonEvent(pn.io, 0, false); step!(vs)
+            end
+            click(:play); @test ctrl.playing
+            click(:play); @test !ctrl.playing
+            t = ctrl.t
+            click(:step_forward); @test ctrl.t ≈ t + 0.5
+            click(:step_back); @test ctrl.t ≈ t
+            click(:time; fx=0.75); @test 6.5 < ctrl.t < 8.5            # scrubbed to ~3/4
+            click(:restart); @test ctrl.t == 0
+            @test !isempty(seen) && seen[end] == 0
+            # with the pointer over the panel, the camera ignores presses and scrolling
+            @test SpatialRender.overlay_wants_mouse(pn)
+            SpatialRender._on_mouse_button(vs, GLFW.MOUSE_BUTTON_LEFT, GLFW.PRESS, 0)
+            @test vs.controller.state == SpatialRender.IDLE
+            SpatialRender._on_mouse_button(vs, GLFW.MOUSE_BUTTON_LEFT, GLFW.RELEASE, 0)
+            # away from the panel the camera gets the mouse again
+            CImGui.lib.ImGuiIO_AddMousePosEvent(pn.io, 5, 5); step!(vs); step!(vs)
+            @test !SpatialRender.overlay_wants_mouse(pn)
+            SpatialRender._on_mouse_button(vs, GLFW.MOUSE_BUTTON_LEFT, GLFW.PRESS, 0)
+            @test vs.controller.state != SpatialRender.IDLE
+            SpatialRender._on_mouse_button(vs, GLFW.MOUSE_BUTTON_LEFT, GLFW.RELEASE, 0)
+            close(vs)
+            @test !pn.open && isempty(vs.overlays)
+
+            # without CImGui: a clear error, and no window left open
+            @test_throws ArgumentError control_panel!(vp; player=nothing)
+            let backend = SpatialRender.PANEL_BACKEND[]
+                SpatialRender.PANEL_BACKEND[] = nothing
+                try
+                    @test_throws "needs CImGui" open_viewer(Scene(); block=false, visible=false, player=ctrl, panel=true)
+                finally
+                    SpatialRender.PANEL_BACKEND[] = backend
+                end
+            end
             close(vp); close(v)
             @test !v.open && !step!(v)
             @test_throws ArgumentError open_viewer(sv; block=false, visible=false, width=0)

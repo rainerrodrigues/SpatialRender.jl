@@ -24,6 +24,7 @@ makedocs(
             "guide/viewer.md",
             "guide/live.md",
             "guide/replay.md",
+            "guide/simulation.md",
             "guide/octree.md",
             "guide/performance.md",
         ],

@@ -17,7 +17,8 @@
 `I` status overlay · `F12` screenshot · `H` help · `Esc` close.
 
 Bag replay: `Space` play / pause · `←` `→` seek 1 s (shift: 10 s) · `[` `]`
-half / double speed · `Home` restart.
+half / double speed · `,` `.` step back / forward · `Home` restart. The same
+keys drive a `SimControlState` (see [Simulation playback controls](simulation.md)).
 
 Pass `block = false` to get the `Viewer` back and drive it yourself
 (`step!(viewer)`), for example from a robot's update loop. Layers added to the

@@ -78,6 +78,7 @@ mutable struct Viewer
     fps::Float64                            # smoothed frame rate for the overlay
     last_time::Float64                      # wall clock of the previous frame (NaN before the first)
     title_time::Float64                     # last overlay / title refresh
+    overlays::Vector{Any}                   # UI drawn over the scene (e.g. control_panel!)
 end
 
 const KEYMAP = Dict(GLFW.KEY_W => :w, GLFW.KEY_A => :a, GLFW.KEY_S => :s, GLFW.KEY_D => :d,
@@ -97,24 +98,31 @@ SpatialRender controls
   M  mesh wireframe    G  grid    B  eye-dome lighting    H  help
   R  measure mode: click two points for distance, Δz and slope; Backspace undoes
   I  status overlay    F12  screenshot    Esc  close
-  bag replay:  Space play/pause   <- ->  seek 1 s (shift 10 s)   [ ]  slower/faster   Home  restart
+  playback (bag replay or a SimControlState):
+    Space play/pause   <- ->  seek 1 s (shift 10 s)   , .  step back/forward
+    [ ]  slower/faster   Home  restart
 """
 
 """
     open_viewer(scene; width=1280, height=800, title, block=true, camera=nothing, settings,
-                vsync=true, player=nothing, visible=true) -> Viewer
+                vsync=true, player=nothing, panel=false, visible=true) -> Viewer
 
 Open a native window and render `scene` interactively (see `HELP` for
 controls; press H in the window). `visible=false` keeps the window hidden
 (automated tests, scripted captures). With `block=false` the function returns
 the `Viewer` immediately; call `run!(viewer)` or `step!(viewer)` to drive
 it, e.g. from a robot's own update loop.
+
+`player` is a [`BagPlayer`](@ref) or [`SimControlState`](@ref), advanced every
+frame and controlled with the playback keys. `panel=true` adds clickable
+playback controls ([`control_panel!`](@ref), needs `using CImGui`).
 """
 function open_viewer(scene::Scene; width::Integer=1280, height::Integer=800,
                      title::AbstractString="SpatialRender", block::Bool=true,
                      camera::Union{Nothing, Camera}=nothing, settings::RenderSettings=RenderSettings(),
-                     vsync::Bool=true, player=nothing, visible::Bool=true)
+                     vsync::Bool=true, player=nothing, panel::Bool=false, visible::Bool=true)
     width > 0 && height > 0 || throw(ArgumentError("window size must be positive, got $(width)×$(height)"))
+    panel && _check_panel(player)              # before a window exists that would leak
     _window_hints(; visible)
     win = GLFW.CreateWindow(width, height, title)
     ctx = _make_current(win)
@@ -127,8 +135,9 @@ function open_viewer(scene::Scene; width::Integer=1280, height::Integer=800,
     ctl = CameraController(cam)
     fw, fh = GLFW.GetFramebufferSize(win)
     set_viewport!(ctl, fw, fh)
-    v = Viewer(win, r, ctl, ctx, NO_HIT, true, false, nothing, nothing, player, 0.0, NaN, 0.0)
+    v = Viewer(win, r, ctl, ctx, NO_HIT, true, false, nothing, nothing, player, 0.0, NaN, 0.0, Any[])
     _install_callbacks!(v)
+    panel && control_panel!(v)
     block || return v
     run!(v)
     return v
@@ -148,6 +157,9 @@ end
 
 function _on_mouse_button(v::Viewer, button, action, mods)
     ctl = v.controller
+    # a press on an overlay (e.g. the control panel) is the overlay's; releases
+    # always reach the camera so a drag never stays stuck
+    action == GLFW.PRESS && _overlay_wants_mouse(v) && return
     b = button == GLFW.MOUSE_BUTTON_LEFT ? :left : button == GLFW.MOUSE_BUTTON_RIGHT ? :right : :middle
     shift = (Int(mods) & Int(GLFW.MOD_SHIFT)) != 0
     ev = mouse_button!(ctl, b, action == GLFW.PRESS; shift, time=time())
@@ -167,7 +179,9 @@ function _install_callbacks!(v::Viewer)
         sx, sy = _content_scale(win)
         cursor!(ctl, x * sx, y * sy)
     end)
-    GLFW.SetScrollCallback(win, (_, dx, dy) -> _safely(() -> scroll!(ctl, dy), "scrolling"))
+    GLFW.SetScrollCallback(win, (_, dx, dy) -> _safely("scrolling") do
+        _overlay_wants_mouse(v) || scroll!(ctl, dy)
+    end)
     GLFW.SetMouseButtonCallback(win, (_, button, action, mods) ->
         _safely(() -> _on_mouse_button(v, button, action, mods), "a mouse button"))
     GLFW.SetKeyCallback(win, (_, key, scancode, action, mods) ->
@@ -181,6 +195,7 @@ function _content_scale(win)
 end
 
 function _on_key(v::Viewer, key, action)
+    _overlay_wants_keyboard(v) && return
     ctl = v.controller; r = v.renderer; s = r.settings; cam = ctl.camera
     sym = get(KEYMAP, key, nothing)
     if sym !== nothing && action != GLFW.REPEAT
@@ -234,8 +249,9 @@ function _on_key(v::Viewer, key, action)
         print(HELP)
     elseif key == GLFW.KEY_I
         s.hud = !s.hud
-    elseif v.player !== nothing && key in (GLFW.KEY_SPACE, GLFW.KEY_LEFT, GLFW.KEY_RIGHT,
-                                           GLFW.KEY_LEFT_BRACKET, GLFW.KEY_RIGHT_BRACKET, GLFW.KEY_HOME)
+    elseif v.player !== nothing && key in (GLFW.KEY_SPACE, GLFW.KEY_LEFT, GLFW.KEY_RIGHT, GLFW.KEY_COMMA,
+                                           GLFW.KEY_PERIOD, GLFW.KEY_LEFT_BRACKET, GLFW.KEY_RIGHT_BRACKET,
+                                           GLFW.KEY_HOME)
         _player_key!(v.player, key, :shift in ctl.input.held)
     elseif key == GLFW.KEY_F12
         path = "spatialrender_$(round(Int, time())).png"
@@ -270,18 +286,21 @@ function pick!(v::Viewer, x::Real, y::Real; set_pivot::Bool=false)
     return hit
 end
 
+# Works for any player (BagPlayer, SimControlState): see simcontrol.jl
 function _player_key!(p, key, shift)
     if key == GLFW.KEY_SPACE
         toggle!(p)
     elseif key == GLFW.KEY_LEFT || key == GLFW.KEY_RIGHT
         step = (shift ? 10.0 : 1.0) * (key == GLFW.KEY_LEFT ? -1 : 1)
         seek!(p, current_time(p) + step)
+    elseif key == GLFW.KEY_COMMA || key == GLFW.KEY_PERIOD
+        step_frame!(p, key == GLFW.KEY_COMMA ? -1 : 1)
     elseif key == GLFW.KEY_LEFT_BRACKET
-        p.rate = max(p.rate / 2, 1 / 64)
+        p.rate = max(p.rate / 2, MIN_RATE)
     elseif key == GLFW.KEY_RIGHT_BRACKET
-        p.rate = min(p.rate * 2, 64.0)
+        p.rate = min(p.rate * 2, MAX_RATE)
     elseif key == GLFW.KEY_HOME
-        seek!(p, p.t0)
+        restart!(p)
     end
 end
 
@@ -340,6 +359,9 @@ function step!(v::Viewer)
     v.player === nothing || tick!(v.player, dt)
     fw, fh = GLFW.GetFramebufferSize(v.window)
     st = render_frame!(v.renderer, v.controller.camera, fw, fh)
+    for o in v.overlays
+        overlay_draw!(o, v)
+    end
     GLFW.SwapBuffers(v.window)
     _title!(v, st, dt)
     return true
@@ -380,9 +402,68 @@ end
 function Base.close(v::Viewer)
     v.open || return
     _make_current_if_needed(v)
+    foreach(o -> overlay_close!(o, v), v.overlays)
+    empty!(v.overlays)
     release!(v.renderer)
     drop_context_programs!(v.context)
     GLFW.DestroyWindow(v.window)
     v.open = false
     return
+end
+
+# ---- overlays: UI drawn on top of the scene ------------------------------
+# An overlay is any object with methods for these functions (package extensions
+# add them; see ext/SpatialRenderCImGuiExt.jl). It draws after the scene, before
+# the buffer swap, and can claim mouse or keyboard input so the camera and the
+# shortcuts ignore it.
+
+"Draw the overlay over the rendered frame (GL context current)."
+overlay_draw!(o, v::Viewer) = nothing
+"True while the overlay uses the mouse (pointer over it, dragging a slider, …)."
+overlay_wants_mouse(o) = false
+"True while the overlay takes keyboard input (e.g. a text field)."
+overlay_wants_keyboard(o) = false
+"Release the overlay's resources; called when the viewer closes."
+overlay_close!(o, v::Viewer) = nothing
+
+_overlay_wants_mouse(v::Viewer) = any(overlay_wants_mouse, v.overlays)
+_overlay_wants_keyboard(v::Viewer) = any(overlay_wants_keyboard, v.overlays)
+
+"""
+    add_overlay!(viewer, overlay) -> overlay
+
+Draw `overlay` on top of the scene every frame (see the overlay functions in
+`render/viewer.jl`). It's closed with the viewer.
+"""
+add_overlay!(v::Viewer, o) = (push!(v.overlays, o); o)
+
+# Set by the CImGui extension: (viewer; kwargs...) -> panel
+const PANEL_BACKEND = Ref{Any}(nothing)
+
+"""
+    control_panel!(viewer; player=viewer.player) -> panel
+
+Add a playback control panel to the viewer: restart, step back, play / pause
+and step forward buttons, a timeline slider to scrub, a speed slider and the
+player's status. Works with any player ([`SimControlState`](@ref),
+[`BagPlayer`](@ref)); `player` replaces the viewer's. Mouse input over the
+panel doesn't move the camera.
+
+Needs CImGui.jl: `using CImGui` (after `Pkg.add("CImGui")`) loads the
+extension. Without it, the playback keys and the status line (`I`) still work.
+`open_viewer(scene; player, panel=true)` opens the viewer with the panel.
+"""
+function control_panel!(v::Viewer; player=v.player)
+    _check_panel(player)
+    v.player = player
+    return PANEL_BACKEND[](v)
+end
+
+function _check_panel(player)
+    PANEL_BACKEND[] === nothing &&
+        error("control_panel! needs CImGui.jl: run `using CImGui` (install it with `Pkg.add(\"CImGui\")`). " *
+              "The playback keys work without it (press H in the viewer).")
+    player === nothing && throw(ArgumentError("control_panel! needs a player: pass `player=` " *
+                                              "(a SimControlState or BagPlayer) here or to open_viewer"))
+    return nothing
 end

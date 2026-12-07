@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.4
+
+- `SimControlState`: a playback clock for your own simulation (play, pause,
+  single steps, seek, speed, optional looping, an `on_time` callback). Passed as
+  `open_viewer(...; player = ctrl)` it gets the bag-replay keys and status line.
+- New playback keys `,` and `.` step back and forward (pausing), for bag replay
+  too. New functions `toggle!`, `step_frame!`, `restart!`, `playback_span` work
+  on both `SimControlState` and `BagPlayer`.
+- Optional control panel when CImGui.jl is loaded (package extension, CImGui 10):
+  `open_viewer(...; panel = true)` or `control_panel!(viewer)` adds Play/Pause,
+  Step, Restart buttons, a timeline scrubber and a speed slider. Clicks and
+  scrolling over the panel don't move the camera.
+
 ## v0.1.3
 
 - The GeometryBasics extension supports GeometryBasics 0.4 as well as 0.5
