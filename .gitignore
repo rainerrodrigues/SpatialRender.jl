@@ -3,3 +3,4 @@ Manifest.toml
 !docs/src/assets/*.png
 docs/build/
 docs/Manifest.toml
+imgui.ini

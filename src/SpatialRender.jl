@@ -45,6 +45,7 @@ include("core/pose.jl")
 include("core/scene.jl")
 include("core/streaming.jl")
 include("core/annotations.jl")
+include("core/simcontrol.jl")
 
 include("ingest/stl.jl")
 include("ingest/obj.jl")
@@ -107,6 +108,8 @@ export open_mcap, MCAPFile, MCAPWriter, add_schema!, add_channel!, write_message
        decode_pointcloud2, decode_tf, decode_odometry, decode_pose_stamped, decode_path, decode_navsatfix,
        encode_pointcloud2, encode_tf, encode_odometry, encode_pose_stamped, encode_path, encode_navsatfix,
        slerp
+# simulation playback (also drives BagPlayer)
+export SimControlState, toggle!, step_frame!, restart!, playback_span, control_panel!
 # annotations
 export Label, Annotations, annotate!, measure!, undo!
 # frames

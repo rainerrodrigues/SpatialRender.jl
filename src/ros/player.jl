@@ -23,8 +23,9 @@ end
 
 Replays an MCAP / rosbag2 file into a [`Scene`](@ref). Create with
 [`open_bag`](@ref); drive with [`play!`](@ref), [`pause!`](@ref),
-[`seek!`](@ref), [`tick!`](@ref) — or hand it to `open_viewer(scene;
-player)`, which ticks it every frame and maps Space / ← → / [ ] / Home.
+[`seek!`](@ref), [`tick!`](@ref), [`step_frame!`](@ref), [`restart!`](@ref) — or
+hand it to `open_viewer(scene; player)`, which ticks it every frame and maps
+Space / ← → / , . / [ ] / Home.
 """
 mutable struct BagPlayer
     bag::MCAPFile
@@ -409,6 +410,10 @@ end
 status(p::BagPlayer) = @sprintf("%s %.2f / %.2f s   x%g   frame %s   %d scans%s",
                                 p.playing ? "PLAY " : "PAUSE", current_time(p), duration(p), p.rate,
                                 p.fixed_frame, p.scans, p.skipped > 0 ? "   ($(p.skipped) empty stretches skipped)" : "")
+
+playback_span(p::BagPlayer) = (0.0, duration(p))
+step_frame!(p::BagPlayer, n::Integer=1) = (pause!(p); seek!(p, current_time(p) + 0.1n))
+restart!(p::BagPlayer) = seek!(p, p.t0)
 
 """
     replay(path; kwargs...) -> Viewer

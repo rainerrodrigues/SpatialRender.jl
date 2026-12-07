@@ -1,6 +1,6 @@
 name = "SpatialRender"
 uuid = "5111cc20-c906-4bb2-bdae-df40a8aed9d2"
-version = "0.1.3"
+version = "0.1.4"
 authors = ["Rainer Rodrigues"]
 
 [deps]
@@ -21,18 +21,21 @@ Zstd_jll = "3161d3a3-bdf6-5164-811a-617609db77b4"
 glslang_jll = "6fd5517d-459c-5c5a-9b1a-c968b4e37a81"
 
 [weakdeps]
+CImGui = "5d785b6c-b76f-510e-a07c-3070796c7e87"
 FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
 GeoInterface = "cf35fbd7-0cd7-5166-be24-54bfbe79505f"
 GeometryBasics = "5c1252a2-5f33-56bf-86c9-59e7332b4326"
 KaosCleaner = "33cd8d56-0019-45b6-a585-d49e6d89a734"
 
 [extensions]
+SpatialRenderCImGuiExt = "CImGui"
 SpatialRenderGeoInterfaceExt = "GeoInterface"
 SpatialRenderGeometryBasicsExt = ["GeometryBasics", "FileIO"]
 SpatialRenderKaosCleanerExt = "KaosCleaner"
 
 [compat]
 Aqua = "0.8"
+CImGui = "10"
 FileIO = "1"
 GLFW = "4.0.0"
 GeoInterface = "1"
@@ -58,10 +61,11 @@ julia = "1.10"
 
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+CImGui = "5d785b6c-b76f-510e-a07c-3070796c7e87"
 FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
 GeometryBasics = "5c1252a2-5f33-56bf-86c9-59e7332b4326"
 MeshIO = "7269a6da-0436-5bbc-96c2-40638cbb6118"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Aqua", "FileIO", "GeometryBasics", "MeshIO", "Test"]
+test = ["Aqua", "CImGui", "FileIO", "GeometryBasics", "MeshIO", "Test"]
